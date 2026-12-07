@@ -1,0 +1,3393 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>크롬 200% 활용 &amp; 확장 프로그램 | 캔바 파스텔 대시보드</title>
+
+  <!-- Pretendard & 귀여운 포인트용 Jua 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin="" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            cute: ['"Jua"', '"Pretendard Variable"', 'sans-serif'],
+          },
+          colors: {
+            cocoa: '#3B302A',
+            'cocoa-light': '#78655B',
+            cream: '#FDF9F3',
+            butter: '#FFF2A6',
+            line: '#EADFD5',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style id="app-custom-style">
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: #3B302A;
+      letter-spacing: -0.02em;
+      background-color: #FDF9F3;
+      background-image: radial-gradient(#E8DCCB 1.25px, transparent 1.25px);
+      background-size: 18px 18px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 통합 2열 테이블 프레임 */
+    .unified-table {
+      border: 2px solid #D9CBBF;
+      box-shadow: 0 8px 24px rgba(59, 48, 42, 0.06), 4px 4px 0px #EFE4D8;
+      background: #FFFFFF;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    /* 2열 그리드: 좌측 고정 너비 + 우측 1fr (연속 세로선) */
+    .table-row-grid {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      border-bottom: 1.5px solid #EADFD5;
+    }
+    .table-row-grid:last-child {
+      border-bottom: none;
+    }
+
+    .table-left-cell {
+      border-right: 1.5px solid #EADFD5;
+      transition: filter 0.15s ease, background-color 0.15s ease;
+    }
+    .table-left-cell:hover {
+      filter: brightness(0.97);
+    }
+
+    /* 카테고리 제목: 말줄임(...) 없이 자연스러운 두 줄 줄바꿈 */
+    .cat-title-text {
+      white-space: normal;
+      word-break: keep-all;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    @media (max-width: 1024px) and (min-width: 769px) {
+      .table-row-grid {
+        grid-template-columns: 165px 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .table-row-grid {
+        grid-template-columns: 1fr;
+      }
+      .table-left-cell {
+        border-right: none;
+        border-bottom: 1.5px solid #EADFD5;
+      }
+    }
+
+    /* — 가이드 카드 제목 클릭 → 크게 보기 모달 — */
+    .g-zoom-header { cursor: pointer; transition: filter 0.15s ease; }
+    .g-zoom-header:hover { filter: brightness(0.96); }
+    .g-zoom-hint {
+      display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+      border: 1.5px solid #3B302A; border-radius: 9999px;
+      background: #FFF2A6; padding: 1px 8px;
+      font-size: 10px; font-weight: 800; color: #3B302A;
+      box-shadow: 1px 1px 0px #3B302A;
+    }
+    .g-zoom-header:hover .g-zoom-hint { background: #FFE97D; }
+    #guide-zoom-modal { display: none; }
+    #guide-zoom-modal.open { display: flex; }
+    .gz-bullet { display: flex; align-items: flex-start; gap: 10px; }
+    .gz-bullet .gz-dot { margin-top: 0.65em; flex-shrink: 0; font-size: 12px; }
+    body.gz-lock { overflow: hidden; }
+    /* 편집 모드 진입 차단 (숨겨진 경로로만 진입) */
+    #toggle-edit-btn { display: none !important; }
+    #pw-modal { display: none; }
+    #pw-modal.open { display: flex; }
+    .g-move-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 15px; height: 15px;
+      border: 1px solid #D9CBBF; border-radius: 4px;
+      background: #FFFDF8; color: #78655B;
+      font-size: 8px; line-height: 1; cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .g-move-btn:hover { background: #FFF2A6; color: #3B302A; border-color: #3B302A; }
+    .g-move-btn:active { transform: scale(0.92); }
+
+    /* 드래그 앤 드롭 시각 피드백 */
+    .drag-handle {
+      cursor: grab;
+      color: #9C8A7E;
+      font-size: 11px;
+      letter-spacing: -1px;
+      user-select: none;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    .is-dragging {
+      opacity: 0.42;
+      transform: scale(0.97);
+    }
+    .drop-target-pill {
+      box-shadow: -3px 0 0 #F59E0B, 0 0 0 2px #FDE68A !important;
+      border-color: #D97706 !important;
+    }
+    .drop-target-zone {
+      background-color: #FFFBEB !important;
+      box-shadow: inset 0 0 0 2px #F59E0B;
+    }
+    .drop-target-row {
+      box-shadow: inset 0 3px 0 #F59E0B;
+    }
+
+    /* 인라인 텍스트 편집 스타일 (편집 모드 전용) */
+    .editable-text {
+      cursor: text;
+      border-radius: 6px;
+      outline: 1.5px dashed transparent;
+      transition: background-color 0.14s ease, outline-color 0.14s ease;
+    }
+    .editable-text:hover {
+      background-color: rgba(255, 242, 166, 0.45);
+      outline-color: #D97706;
+    }
+    .editable-text:focus {
+      background-color: #FFFDF0;
+      outline: 2px solid #D97706;
+      outline-offset: 1px;
+    }
+
+    /* 캔바 마스킹 테이프 장식 */
+    .masking-tape {
+      position: absolute;
+      width: 76px;
+      height: 20px;
+      opacity: 0.72;
+      z-index: 20;
+      pointer-events: none;
+      border-left: 1.5px dashed rgba(59, 48, 42, 0.16);
+      border-right: 1.5px dashed rgba(59, 48, 42, 0.16);
+    }
+    .tape-left {
+      top: -9px;
+      left: 22px;
+      transform: rotate(-6deg);
+      background: repeating-linear-gradient(45deg, #FFD8CC, #FFD8CC 7px, #FFEBE4 7px, #FFEBE4 14px);
+    }
+    .tape-right {
+      top: -9px;
+      right: 22px;
+      transform: rotate(5deg);
+      background: repeating-linear-gradient(-45deg, #CBECE0, #CBECE0 7px, #E3F7EF 7px, #E3F7EF 14px);
+    }
+
+    /* 형광펜 타이틀 */
+    .highlighter-title {
+      background: linear-gradient(180deg, transparent 52%, #FFF2A6 52%, #FFF2A6 92%, transparent 92%);
+      padding: 0 5px;
+    }
+
+    /* 확장 프로그램 알약(Pill) 칩 */
+    .ext-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 9999px;
+      border: 1.5px solid var(--pill-border, #E6DBD0);
+      background-color: #FFFFFF;
+      padding: 4px 8px 4px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #3B302A;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .ext-pill:hover {
+      background-color: var(--pill-hover, #FFF8EE);
+      border-color: #3B302A;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(59, 48, 42, 0.08);
+    }
+    .ext-pill .pill-play-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #F4ECE4;
+      color: #5C4B42;
+      font-size: 8.5px;
+      transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+    }
+    .ext-pill .pill-play-btn:hover {
+      background: #3B302A;
+      color: #FFF2A6;
+      transform: scale(1.1);
+    }
+
+    /* 캔바 버튼 */
+    .canva-btn {
+      border: 1.5px solid #3B302A;
+      box-shadow: 2px 2px 0px #3B302A;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .canva-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #3B302A;
+    }
+    .canva-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px #3B302A;
+    }
+
+    /* 단축키 귀여운 키캡 스타일 */
+    .kbd-chip {
+      display: inline-block;
+      padding: 0 4px;
+      margin: 0 1px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.45;
+      color: #3B302A;
+      background-color: #FFFDF8;
+      border: 1px solid #C9B9AA;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      box-shadow: 0 1px 0 rgba(59, 48, 42, 0.08);
+    }
+
+    /* 가이드 카드 스티커 노트 스타일 */
+    .guide-card {
+      border: 1.5px solid #D9CBBF;
+      border-radius: 16px;
+      background: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(59, 48, 42, 0.05), 3px 3px 0px #EFE4D8;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 검색어 하이라이트 */
+    mark.search-mark {
+      background-color: #FFE58F;
+      color: #3B302A;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    /* ================= 리얼 크롬 3단계 스크린캐스트 시뮬레이터 ================= */
+    .chrome-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 1.5px solid #D4C5B8;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      box-shadow: 0 2px 8px rgba(59, 48, 42, 0.06);
+    }
+
+    .chrome-tabbar {
+      height: 23px;
+      background: #DEE1E6;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 8px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .chrome-addrbar {
+      height: 25px;
+      background: #FFFFFF;
+      border-bottom: 1px solid #E5E7EB;
+      display: flex;
+      align-items: center;
+      padding: 0 7px;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .chrome-viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #F8FAFC;
+    }
+
+    .sim-cursor {
+      position: absolute;
+      z-index: 45;
+      pointer-events: none;
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate(-3px, -2px);
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+    }
+
+    @keyframes clickRipple {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+    }
+    .sim-ripple {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 2.5px solid #EF4444;
+      background: rgba(239, 68, 68, 0.22);
+      pointer-events: none;
+      z-index: 44;
+      animation: clickRipple 0.75s ease-out infinite;
+    }
+
+    @keyframes scanLineMove {
+      0% { top: 8%; }
+      50% { top: 88%; }
+      100% { top: 8%; }
+    }
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38BDF8, #A855F7, transparent);
+      box-shadow: 0 0 10px #38BDF8;
+      animation: scanLineMove 1.5s ease-in-out infinite;
+    }
+
+    @keyframes flashEffect {
+      0%, 100% { opacity: 0; }
+      30% { opacity: 0.85; }
+    }
+    .camera-flash {
+      animation: flashEffect 0.8s ease-out 1;
+    }
+
+    .checker-bg {
+      background-image:
+        linear-gradient(45deg, #E2E8F0 25%, transparent 25%),
+        linear-gradient(-45deg, #E2E8F0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #E2E8F0 75%),
+        linear-gradient(-45deg, transparent 75%, #E2E8F0 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+      background-color: #FFFFFF;
+    }
+
+    .sim-paused .sim-ripple,
+    .sim-paused .scan-line {
+      animation-play-state: paused !important;
+    }
+
+    .step-gauge-fill {
+      transition: width 0.35s ease;
+    }
+
+    .modal-chrome-wrap .chrome-tabbar { height: 32px; padding: 0 12px; }
+    .modal-chrome-wrap .chrome-addrbar { height: 36px; padding: 0 12px; gap: 8px; }
+    .modal-chrome-wrap .chrome-viewport { font-size: 13px; }
+  </style>
+</head>
+<body class="font-sans selection:bg-butter selection:text-cocoa">
+
+  <!-- 내보내기 전용 JSON 시드 데이터 (수정된 HTML 저장 시 이 태그 내용만 안전하게 갱신됨) -->
+  <script id="app-seed-data" type="application/json">{"version":"custom_1796652347952","header":{"emoji":"📒","title":"크롬 200% 활용 & 확장 프로그램"},"categories":[{"id":"security","emoji":"🛡️","title":"광고 차단·보안","tintBg":"#FFF0EA","pillBorder":"#F5CBB9","pillHover":"#FFF5F0","items":[{"name":"uBlock Origin Lite","desc":"가볍고 빠른 차세대 광고 차단기로 메모리 부담이 적어요.","scenarioKey":"uBlock Origin Lite"},{"name":"AdBlock","desc":"웹페이지와 유튜브의 팝업·배너 광고를 원클릭으로 차단해요.","scenarioKey":"AdBlock"},{"name":"AdGuard","desc":"강력한 광고 필터링과 추적기·방해 팝업을 깔끔하게 막아줘요.","scenarioKey":"AdGuard"},{"name":"ZeroBlur","desc":"웹페이지의 흐림(블러) 가림막을 클릭 한 번으로 선명하게 해제해요.","scenarioKey":"ZeroBlur"}]},{"id":"share","emoji":"🔗","title":"링크·공유 도구","tintBg":"#F1EBFF","pillBorder":"#D2C2FA","pillHover":"#F7F3FF","items":[{"name":"URL 단축기","desc":"길고 복잡한 웹 주소를 공유하기 편한 짧은 링크로 줄여줘요.","scenarioKey":"URL 단축기"},{"name":"주이즈","desc":"국내 환경에 딱 맞는 깔끔한 단축 URL(joo.is)을 만들어줘요.","scenarioKey":"주이즈"},{"name":"QR Code Generator","desc":"현재 보고 있는 웹페이지의 QR코드를 1초 만에 생성해요.","scenarioKey":"QR Code Generator"}]},{"id":"capture","emoji":"📸","title":"캡처·녹화·주석","tintBg":"#E6F9F0","pillBorder":"#B4E8D1","pillHover":"#EFFCF6","items":[{"name":"GoFullPage","desc":"긴 웹페이지 전체를 자동 스크롤해 한 장의 이미지·PDF로 저장해요.","scenarioKey":"GoFullPage"},{"name":"스크롤 샷 도구","desc":"쇼핑몰·블로그의 긴 화면을 아래까지 깔끔하게 이어서 캡처해요.","scenarioKey":"스크롤 샷 도구"},{"name":"Screenity","desc":"워터마크 없는 무료 화면 녹화와 실시간 주석 그리기를 지원해요.","scenarioKey":"Screenity"},{"name":"Page Marker","desc":"웹페이지 위에 형광펜·화살표로 직접 필기하며 설명할 수 있어요.","scenarioKey":"Page Marker"},{"name":"Presenter Cursor","desc":"발표 시 마우스 커서를 스포트라이트·레이저 포인터로 강조해줘요.","scenarioKey":"Presenter Cursor"},{"name":"픽픽(설치파일)","scenarioKey":"픽픽","desc":"클릭하면 picpick_inst_kr.exe 파일을 바로 다운로드해요.","url":"https://picpick.app/ko/download/","isDownload":true},{"name":"줌잇(설치파일)","scenarioKey":"줌잇","desc":"클릭하면 ZoomIt (1).zip 파일을 바로 다운로드해요.","url":"","isDownload":true},{"name":"Snipaste","scenarioKey":"Snipaste","desc":"클릭하면 Snipaste Installer.exe 파일을 바로 다운로드해요.","url":"https://apps.microsoft.com/detail/9p1wxpkb68kx?hl=ko-KR&gl=KR","isDownload":true}]},{"id":"youtube","emoji":"🎬","title":"YouTube 활용","tintBg":"#FFEBF0","pillBorder":"#F7C2D0","pillHover":"#FFF2F6","items":[{"name":"Looper for YouTube","desc":"유튜브 영상의 원하는 구간(A~B)을 무한 반복 재생해요.","scenarioKey":"Looper for YouTube"},{"name":"Turn Off the Lights","desc":"영상 주변을 영화관처럼 어둡게 만들어 몰입감을 높여줘요.","scenarioKey":"Turn Off the Lights"},{"name":"Unhook","desc":"추천 영상·쇼츠를 숨겨 공부나 업무에 집중할 수 있게 해줘요.","scenarioKey":"Unhook"},{"name":"Read Comments While Watching","desc":"영상을 왼쪽에 고정한 채 오른쪽에서 댓글을 동시에 봐요.","scenarioKey":"Read Comments While Watching"},{"name":"Screenshot YouTube","desc":"자막과 버튼 없는 깨끗한 영상 화면을 고화질 스냅샷으로 저장해요.","scenarioKey":"Screenshot YouTube"}]},{"id":"translate-ai","emoji":"🌐","title":"번역·AI 요약","tintBg":"#E8F4FF","pillBorder":"#B9DCFB","pillHover":"#F0F8FF","items":[{"name":"YouTube Summary with ChatGPT & Claude","desc":"긴 유튜브 영상 자막을 AI로 3줄 핵심 요약해줘요.","scenarioKey":"YouTube Summary with ChatGPT & Claude"},{"name":"DeepL","desc":"영문 기사를 드래그하면 문맥에 맞는 자연스러운 한국어로 번역해요.","scenarioKey":"DeepL"},{"name":"Google 번역","desc":"외국어 웹사이트 전체를 버튼 한 번으로 한국어로 바꿔줘요.","scenarioKey":"Google 번역"}]},{"id":"cat_1796261310158","emoji":"🔊","title":"소리 도구","tintBg":"#FFF0EA","pillBorder":"#F5CBB9","pillHover":"#FFF5F0","items":[{"name":"Volume Master","desc":"소리가 작은 유튜브·웹 오디오 볼륨을 최대 600%까지 키워줘요.","scenarioKey":"Volume Master"}]},{"id":"design","emoji":"🎨","title":"이미지·디자인","tintBg":"#FFF1E0","pillBorder":"#F5D2A9","pillHover":"#FFF6EC","items":[{"name":"이미지 배경 제거","desc":"복잡한 사진 배경을 AI가 깔끔하게 투명 누끼 처리해줘요.","scenarioKey":"이미지 배경 제거"},{"name":"GIPHY","desc":"채팅이나 메일 작성 중 어울리는 움짤(GIF)을 바로 검색해 넣어요.","scenarioKey":"GIPHY"},{"name":"(참고)캔바 누끼따기","scenarioKey":"캔바 누끼따기","desc":"클릭하여 바로 활용해 보세요.","url":"https://www.canva.com/ko_kr/features/background-remover/?utm_source=removebg&utm_medium=acquisitions&utm_campaign=remove_bg_sunsetting","isDownload":false}]},{"id":"utility","emoji":"🧩","title":"기타 유틸리티","tintBg":"#EEF8DF","pillBorder":"#CBE3A8","pillHover":"#F5FBE9","items":[{"name":"드래그프리","desc":"복사·우클릭이 막힌 블로그 글을 자유롭게 드래그·복사해요.","scenarioKey":"드래그프리"}]},{"id":"productivity","emoji":"📝","title":"생산성·메모","tintBg":"#FFF8DB","pillBorder":"#F0DF9B","pillHover":"#FFFBE8","items":[{"name":"Google Drive Mini","desc":"탭 이동 없이 툴바 팝업에서 드라이브 파일을 바로 검색해 열어요.","scenarioKey":"Google Drive Mini"}]}],"guide":{"title":"✨ 크롬 200% 핵심 요약 가이드","subtitle":"기본 세팅 · 툴바·분할 · 북마크·보안·Gemini AI 한눈에 보기","collapsed":false,"cards":[{"id":"g1","num":"01","emoji":"⚙️","title":"크롬 기본 세팅 · 프로필","headerBg":"#F0F7FF","dotColor":"#2563EB","bullets":[{"label":"최신 버전 유지:","body":"더보기(⋮) > 설정 > Chrome 정보에서 보안 패치 및 Gemini AI"},{"label":"프로필 시각적 분리:","body":"프로필 아이콘 > 사진 및 이름 변경                                                                  Chrome 맞춤설정 > 테마 변경 및 테두리 색상 변경"},{"label":"바탕화면 바로가기:","body":"더보기(⋮) > 설정 > 프로필 맞춤설정 > 바탕화면 바로가기 생성"},{"label":"프로필 바로가기 :","body":"프로필 > 프로필 관리 > 시작 시 표시로 계정 선택"},{"label":"디자인 설정:","body":"더보기(⋮) > 설정 > 디자인"},{"label":"제미나이 AI 설정:","body":"더보기(⋮) > 설정 > Chrome의 AI  > gemini ( alt + G 바로가기)"},{"label":"기본앱:","body":"win+ i >  앱 > 기본앱 > chrome 설정"}]},{"id":"g2","num":"02","emoji":"🧩","title":"툴바 맞춤 · 화면 분할","headerBg":"#EFFBF5","dotColor":"#059669","bullets":[{"label":"툴바 고정·탐색 설정:","body":"Chrome 맞춤설정> 툴바 > 맞춤설정                                                                             (분할 보기·시크릿 , 다운로드, 링크복사, 번역 항상 표시)"},{"label":"분할 보기:","body":"툴바 분할 아이콘 또는 Win + 방향키로 한 화면에서 두 웹페이지 동시 작업"}]},{"id":"g3","num":"03","emoji":"⭐","title":"북마크 · 보안 모드 · Gemini AI","headerBg":"#F6F1FF","dotColor":"#7C3AED","bullets":[{"label":"북마크 압축·폴더화:","body":"즐겨찾기 추가 > 아이콘 우클릭 > 수정 > 아이콘만 남기기"}],"compareBox":{"leftTitle":"🕵️ 시크릿 모드 (Ctrl+Shift+N)","leftBody":"내 기기 흔적 방지 · 기존 북마크·비번 사용 가능 · 닫으면 기록·쿠키 삭제","rightTitle":"👤 게스트 모드 ( 프로필 > 게스트 프로필)","rightBody":"공용·타인 PC용 · 내 데이터 접근 완전 차단 · 확장프로그램 불가 · 빈 프로필 실행","notice":"공통 주의: 다운로드 파일은 PC에 남으며, 기관·ISP 기록은 유지됨"},"bottomBullets":[{"label":"크롬 내장 Gemini AI:","body":"Chrome의 Gemini 활성화 후 Alt + G로 실시간 질문 호출"},{"label":"로그아웃:","body":"프로필 > 프로필 삭제"}]}]}}</script>
+
+  <!-- ================= 메인 래퍼 ================= -->
+  <div id="app-shell" class="mx-auto flex w-full max-w-[1380px] flex-col px-3 py-3 sm:px-5 sm:py-3.5">
+
+    <!-- 1. 슬림한 상단 캔바 헤더 -->
+    <header class="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 px-1">
+      <!-- 좌측 타이틀 (편집 모드에서 이모지·제목 직접 수정 가능) -->
+      <div class="flex items-center gap-2">
+        <span id="header-emoji" class="flex h-8 w-8 items-center justify-center rounded-xl border-[1.5px] border-cocoa bg-[#FFE4D6] text-base shadow-[2px_2px_0px_#3B302A]">📒</span>
+        <h1 class="font-cute text-xl tracking-wide text-cocoa sm:text-2xl">
+          <span id="header-title" class="highlighter-title">크롬 200% 활용 &amp; 확장 프로그램</span>
+        </h1>
+        <button id="active-cat-pill" type="button" class="hidden items-center gap-1 rounded-full border border-cocoa bg-butter px-2.5 py-0.5 text-[11px] font-bold text-cocoa hover:bg-[#FFE97D]">
+          <span id="active-cat-label"></span>
+          <span>✕</span>
+        </button>
+      </div>
+
+      <!-- 우측 컨트롤 바 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 뷰 전환 세그먼트 -->
+        <div class="inline-flex rounded-xl border-[1.5px] border-cocoa bg-[#F5ECE2] p-0.5 shadow-[2px_2px_0px_#3B302A]">
+          <button id="tab-overview" type="button" class="rounded-lg px-2.5 py-1 text-xs transition-all bg-butter font-extrabold text-cocoa">👀 한눈에</button>
+          <button id="tab-demo" type="button" class="rounded-lg px-2.5 py-1 text-xs font-bold text-cocoa-light transition-all hover:text-cocoa">🎬 설명 같이</button>
+        </div>
+
+        <!-- 설명 같이 전용: 전체 일시정지/재생 -->
+        <button id="toggle-play-btn" type="button" class="canva-btn rounded-xl bg-[#DDF5EA] px-2.5 py-1.5 text-xs font-extrabold text-cocoa hidden">⏸ 전체 일시정지</button>
+
+        <!-- 통합 편집 모드 토글 -->
+        <button id="toggle-edit-btn" type="button" class="canva-btn rounded-xl bg-white px-2.5 py-1.5 text-xs font-extrabold text-cocoa" style="background-color: rgb(255, 255, 255);">✏️ 편집 모드</button>
+      </div>
+    </header>
+
+    <!-- 통합 편집 모드 파스텔 노랑 툴바 -->
+    <div id="edit-mode-banner" class="mb-2 shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border-[1.5px] border-dashed border-[#D97706] bg-[#FEF9C3] px-3 py-2 text-xs font-bold text-[#92400E] hidden">
+      <span>✏️ 글자를 클릭해 바로 수정하고, ⋮⋮ 핸들로 드래그해 배치할 수 있어요!</span>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="quick-upload-exe-btn" type="button" class="canva-btn rounded-xl bg-[#E0F2FE] px-2.5 py-1 text-[11px] font-extrabold text-cocoa">📦 .exe 파일 업로드</button>
+        <button id="add-cat-btn" type="button" class="canva-btn rounded-xl bg-white px-2.5 py-1 text-[11px] font-extrabold text-cocoa">+ 카테고리 추가</button>
+        <button id="export-html-btn" type="button" class="canva-btn rounded-xl bg-[#DDF5EA] px-2.5 py-1 text-[11px] font-extrabold text-cocoa">💾 수정된 HTML 저장</button>
+        <button id="reset-all-btn" type="button" class="canva-btn rounded-xl bg-[#FFE4E6] px-2.5 py-1 text-[11px] font-extrabold text-cocoa">↺ 기본값 초기화</button>
+        <button id="exit-edit-btn" type="button" class="canva-btn rounded-xl bg-butter px-2.5 py-1 text-[11px] font-extrabold text-cocoa">편집 완료</button>
+      </div>
+    </div>
+
+    <!-- 2. 통합 2열 테이블 컨테이너 (마스킹 테이프 장식 포함) -->
+    <div class="relative flex flex-col">
+      <div class="masking-tape tape-left hidden sm:block"></div>
+      <div class="masking-tape tape-right hidden sm:block"></div>
+
+      <!-- 통합 2열 표: 한눈에 모드 -->
+      <main id="overview-table" class="unified-table flex flex-col"></main>
+
+      <!-- 통합 2열 표: 설명 같이 모드 -->
+      <section id="demo-table" class="unified-table mb-6 hidden"></section>
+
+      <!-- 검색 결과 없음 -->
+      <div id="empty-state" class="unified-table hidden flex-1 flex-col items-center justify-center py-14 text-center">
+        <div class="flex h-12 w-12 items-center justify-center rounded-2xl border-[1.5px] border-cocoa bg-butter text-xl shadow-[2px_2px_0px_#3B302A]">📭</div>
+        <p class="mt-3 font-cute text-lg text-cocoa">표시할 항목이 없어요!</p>
+        <button id="reset-search-btn" type="button" class="canva-btn mt-3 rounded-xl bg-[#FFE4D6] px-4 py-1.5 text-xs font-extrabold text-cocoa">전체 목록 보기</button>
+      </div>
+    </div>
+
+    <!-- 3. 빈 공간을 채우는 '크롬 200% 핵심 가이드 (1~3)' 3열 파스텔 카드 섹션 -->
+    <section id="chrome-guide-section" class="mt-3.5 flex flex-col">
+      <!-- 상단 미니 헤더 -->
+      <div class="mb-2 flex items-center justify-between gap-2 px-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="guide-title" class="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-cocoa bg-butter px-3 py-0.5 text-xs font-extrabold text-cocoa shadow-[2px_2px_0px_#3B302A]">✨ 크롬 200% 핵심 요약 가이드</span>
+          <span id="guide-subtitle" class="text-[11.5px] font-semibold text-cocoa-light">기본 세팅 · 툴바·분할 · 북마크·보안·Gemini AI 한눈에 보기</span>
+        </div>
+        <button id="toggle-guide-btn" type="button" class="canva-btn shrink-0 rounded-xl bg-white px-2.5 py-1 text-[11px] font-extrabold text-cocoa">접기 ▲</button>
+      </div>
+
+      <!-- 3열 파스텔 가이드 카드 그리드 (JS 동적 렌더링 + 인라인 편집 지원) -->
+      <div id="guide-cards-grid" class="grid grid-cols-1 gap-3 lg:grid-cols-3"></div>
+    </section>
+  </div>
+
+  <!-- ================= 플로팅 캔바 말풍선 툴팁 ================= -->
+  <!-- 가이드 카드 크게 보기 모달 -->
+  <div id="guide-zoom-modal" class="fixed inset-0 z-[60] items-center justify-center bg-cocoa/50 p-4 backdrop-blur-[3px]">
+    <div class="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-2 border-cocoa bg-white shadow-[8px_8px_0px_rgba(59,48,42,0.25)]">
+      <div id="gz-header" class="flex items-center justify-between gap-3 border-b-2 border-[#EADFD5] px-6 py-4" style="background-color: rgb(246, 241, 255);">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span id="gz-num" class="flex h-8 min-w-[38px] items-center justify-center rounded-lg border-2 border-cocoa bg-white px-1.5 text-base font-extrabold text-cocoa shadow-[2px_2px_0px_#3B302A]">03</span>
+          <span id="gz-emoji" class="text-2xl leading-none">⭐</span>
+          <h2 id="gz-title" class="font-cute text-2xl font-extrabold text-cocoa">북마크 · 보안 모드 · Gemini AI</h2>
+        </div>
+        <button id="gz-close-btn" type="button" class="shrink-0 rounded-xl border-2 border-cocoa bg-white px-3 py-1.5 text-sm font-extrabold text-cocoa hover:bg-[#FFE4E6]">✕ 닫기</button>
+      </div>
+      <div id="gz-body" class="flex-1 overflow-y-auto px-6 py-5 text-[17px] leading-relaxed text-cocoa">
+            <div class="gz-bullet">
+              <span class="gz-dot" style="color:#7C3AED">●</span>
+              <div class="flex-1"><strong class="font-extrabold">북마크 압축·폴더화:</strong> 즐겨찾기 추가 &gt; 아이콘 우클릭 &gt; 수정 &gt; 아이콘만 남기기</div>
+            </div>
+          
+              <div class="mt-4 rounded-2xl border-2 border-[#E6DBD0] bg-[#FAF6F0] p-4">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div class="rounded-xl border-2 border-[#D8CEEA] bg-[#F6F2FF] p-3">
+                    <div class="text-lg font-extrabold text-[#4C1D95]">🕵️ 시크릿 모드 (Ctrl+Shift+N)</div>
+                    <p class="mt-1 leading-relaxed text-cocoa-light">내 기기 흔적 방지 · 기존 북마크·비번 사용 가능 · 닫으면 기록·쿠키 삭제</p>
+                  </div>
+                  <div class="rounded-xl border-2 border-[#C6E2FA] bg-[#EEF7FF] p-3">
+                    <div class="text-lg font-extrabold text-[#1E40AF]">👤 게스트 모드</div>
+                    <p class="mt-1 leading-relaxed text-cocoa-light">공용·타인 PC용 · 내 데이터 접근 완전 차단 · 확장프로그램 불가 · 빈 프로필 실행</p>
+                  </div>
+                </div>
+                <p class="mt-3 text-[15px] font-bold text-[#9C6644]">공통 주의: 다운로드 파일은 PC에 남으며, 기관·ISP 기록은 유지됨</p>
+              </div>
+            <div class="mt-4 space-y-3">
+            <div class="gz-bullet">
+              <span class="gz-dot" style="color:#7C3AED">●</span>
+              <div class="flex-1"><strong class="font-extrabold">크롬 내장 Gemini AI:</strong> Chrome의 Gemini 활성화 후 Alt + G로 실시간 질문 호출</div>
+            </div>
+          </div></div>
+    </div>
+  </div>
+  <!-- 비밀번호 입력 모달 -->
+  <div id="pw-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-cocoa/50 p-4 backdrop-blur-[3px]">
+    <div class="w-full max-w-xs rounded-2xl border-2 border-cocoa bg-white p-5 text-center shadow-[6px_6px_0px_rgba(59,48,42,0.25)]">
+      <h2 class="font-cute text-lg text-cocoa">🔐 관리자 인증</h2>
+      <p class="mt-1 text-[11px] font-semibold text-cocoa-light">편집 모드 진입을 위한 비밀번호를 입력해 주세요.</p>
+      <input id="pw-input" type="password" inputmode="numeric" class="mt-3 w-full rounded-xl border-[1.5px] border-cocoa bg-white px-3 py-2 text-center text-base font-bold tracking-[0.4em] text-cocoa focus:bg-[#FFFDF5] focus:outline-none" placeholder="••••">
+      <p id="pw-error" class="mt-1 hidden text-[11px] font-bold text-rose-600">비밀번호가 올바르지 않아요.</p>
+      <div class="mt-4 flex justify-center gap-2">
+        <button id="pw-cancel" type="button" class="canva-btn rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-cocoa">취소</button>
+        <button id="pw-ok" type="button" class="canva-btn rounded-xl bg-[#DDF5EA] px-4 py-1.5 text-xs font-extrabold text-cocoa">확인</button>
+      </div>
+    </div>
+  </div>
+  <div id="floating-tooltip" class="pointer-events-none fixed z-50 max-w-[280px] rounded-2xl border-[1.5px] border-cocoa bg-[#FFFDF8] px-3 py-2.5 text-xs text-cocoa shadow-[4px_4px_0px_rgba(59,48,42,0.18)] hidden" style="left: 527px; top: 105px;">
+    <div class="flex items-center justify-between gap-2">
+      <span id="tt-name" class="font-extrabold text-cocoa">uBlock Origin Lite</span>
+      <span id="tt-badge" class="shrink-0 rounded-full border border-cocoa/25 px-1.5 py-0.5 text-[10px] font-bold" style="background-color: rgb(255, 242, 166);">바로 설치</span>
+    </div>
+    <p id="tt-desc" class="mt-1 leading-snug text-cocoa-light">가볍고 빠른 차세대 광고 차단기로 메모리 부담이 적어요.</p>
+    <p class="mt-1.5 border-t border-dashed border-[#EADFD5] pt-1 text-[10px] font-semibold text-[#9C7B69]">클릭: 바로 실행 · ▶ 버튼: 사용법 미리보기</p>
+  </div>
+
+  <!-- ================= ✏️ 항목 추가/수정 모달 ================= -->
+  <div id="item-modal" class="fixed inset-0 z-50 items-center justify-center bg-cocoa/45 p-4 backdrop-blur-[2px] hidden">
+    <div class="w-full max-w-md rounded-3xl border-2 border-cocoa bg-cream p-5 shadow-[6px_6px_0px_rgba(59,48,42,0.2)]">
+      <div class="flex items-center justify-between">
+        <h2 id="item-modal-title" class="font-cute text-xl text-cocoa">✏️ 항목 수정</h2>
+        <button id="close-item-modal" type="button" class="rounded-lg border-[1.5px] border-cocoa bg-white px-2 py-0.5 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="mt-3 space-y-3">
+        <div>
+          <label for="im-cat" class="block text-xs font-bold text-cocoa-light">소속 카테고리</label>
+          <select id="im-cat" class="mt-1 w-full rounded-xl border-[1.5px] border-cocoa bg-white px-3 py-2 text-xs font-bold text-cocoa focus:bg-[#FFFDF5] focus:outline-none"><option value="security">🛡️ 광고 차단·보안</option><option value="share">🔗 링크·공유 도구</option><option value="capture">📸 캡처·녹화·주석</option><option value="youtube">🎬 YouTube 활용</option><option value="translate-ai">🌐 번역·AI 요약</option><option value="cat_1796261310158">🔊 소리 도구</option><option value="design">🎨 이미지·디자인</option><option value="utility">🧩 기타 유틸리티</option><option value="productivity">📝 생산성·메모</option></select>
+        </div>
+        <div>
+          <label for="im-name" class="block text-xs font-bold text-cocoa-light">이름</label>
+          <input id="im-name" type="text" placeholder="예: 내 유틸리티 프로그램" class="mt-1 w-full rounded-xl border-[1.5px] border-cocoa bg-white px-3 py-2 text-xs font-semibold text-cocoa focus:bg-[#FFFDF5] focus:outline-none">
+        </div>
+        <div>
+          <label for="im-desc" class="block text-xs font-bold text-cocoa-light">한 줄 설명</label>
+          <input id="im-desc" type="text" placeholder="예: 클릭하면 바로 실행 파일을 내려받아요." class="mt-1 w-full rounded-xl border-[1.5px] border-cocoa bg-white px-3 py-2 text-xs font-medium text-cocoa focus:bg-[#FFFDF5] focus:outline-none">
+        </div>
+        <div>
+          <label for="im-url" class="block text-xs font-bold text-cocoa-light">링크 URL (비워두면 크롬 웹 스토어 검색 연결)</label>
+          <input id="im-url" type="url" placeholder="https://..." class="mt-1 w-full rounded-xl border-[1.5px] border-cocoa bg-white px-3 py-2 text-xs font-medium text-cocoa focus:bg-[#FFFDF5] focus:outline-none">
+        </div>
+
+        <!-- 실행 파일(.exe / .zip) 직접 업로드 영역 -->
+        <div class="rounded-xl border-[1.5px] border-dashed border-[#7DD3FC] bg-[#F0F9FF] p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-sky-900">📦 실행 파일(.exe / .zip) 직접 업로드</span>
+            <button id="im-file-pick-btn" type="button" class="canva-btn rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-cocoa">파일 선택</button>
+          </div>
+          <input id="im-file" type="file" accept=".exe,.zip,.msi,.bat,.7z,.rar,*/*" class="hidden">
+          <div id="im-file-info" class="mt-2 items-center justify-between gap-2 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-sky-900 hidden">
+            <span id="im-file-name" class="truncate"></span>
+            <button id="im-file-clear-btn" type="button" class="shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-700 hover:bg-rose-500 hover:text-white">제거</button>
+          </div>
+          <p class="mt-1.5 text-[10.5px] leading-snug text-sky-800/80">PC의 .exe 파일을 올리면 칩 클릭 시 바로 다운로드돼요. 업로드 후 <strong>[💾 수정된 HTML 저장]</strong>을 누르면 파일이 HTML 안에 함께 저장됩니다. (20MB 초과 대용량은 구글 드라이브 링크 권장)</p>
+        </div>
+
+        <label class="flex cursor-pointer items-start gap-2 rounded-xl border-[1.5px] border-dashed border-[#D9CBBF] bg-[#FFFDF8] p-2.5">
+          <input id="im-download" type="checkbox" class="mt-0.5 h-4 w-4 accent-cocoa">
+          <span class="text-xs font-bold text-cocoa">
+            실행 파일·압축 파일 다운로드용 (.exe / .zip 등)
+            <span class="mt-0.5 block text-[10.5px] font-medium text-cocoa-light">체크 시 칩에 '파일' 배지가 붙고 클릭하면 바로 다운로드가 실행돼요.</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between gap-2">
+        <button id="delete-item-modal-btn" type="button" class="canva-btn rounded-xl bg-[#FFE4E6] px-3 py-1.5 text-xs font-bold text-cocoa">삭제</button>
+        <div class="ml-auto flex gap-2">
+          <button id="cancel-item-btn" type="button" class="canva-btn rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-cocoa">취소</button>
+          <button id="save-item-btn" type="button" class="canva-btn rounded-xl bg-[#DDF5EA] px-4 py-1.5 text-xs font-extrabold text-cocoa">저장하기 ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 🎨 카테고리 추가/수정 모달 ================= -->
+  <div id="cat-modal" class="fixed inset-0 z-50 items-center justify-center bg-cocoa/45 p-4 backdrop-blur-[2px] hidden">
+    <div class="w-full max-w-sm rounded-3xl border-2 border-cocoa bg-cream p-5 shadow-[6px_6px_0px_rgba(59,48,42,0.2)]">
+      <div class="flex items-center justify-between">
+        <h2 id="cat-modal-title" class="font-cute text-xl text-cocoa">✨ 새 카테고리 추가</h2>
+        <button id="close-cat-modal" type="button" class="rounded-lg border-[1.5px] border-cocoa bg-white px-2 py-0.5 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="mt-3 space-y-3">
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label for="cm-emoji" class="block text-xs font-bold text-cocoa-light">이모지</label>
+            <input id="cm-emoji" type="text" maxlength="4" placeholder="✨" class="mt-1 w-full rounded-xl border-[1.5px] border-cocoa bg-white px-2 py-2 text-center text-base focus:bg-[#FFFDF5] focus:outline-none">
+          </div>
+          <div class="col-span-3">
+            <label for="cm-title" class="block text-xs font-bold text-cocoa-light">카테고리 이름</label>
+            <input id="cm-title" type="text" placeholder="예: 나만의 필수 도구" class="mt-1 w-full rounded-xl border-[1.5px] border-cocoa bg-white px-3 py-2 text-xs font-bold text-cocoa focus:bg-[#FFFDF5] focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-cocoa-light">캔바 마카롱 파스텔 컬러</span>
+          <div id="cm-palette" class="mt-1.5 grid grid-cols-4 gap-2">
+            <button type="button" data-pal-idx="0" style="background-color:#FFF0EA; border-color:#3B302A;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa shadow-[2px_2px_0px_#3B302A]">피치</button>
+          
+            <button type="button" data-pal-idx="1" style="background-color:#FFF8DB; border-color:#F0DF9B;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ">레몬</button>
+          
+            <button type="button" data-pal-idx="2" style="background-color:#E6F9F0; border-color:#B4E8D1;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ">민트</button>
+          
+            <button type="button" data-pal-idx="3" style="background-color:#E8F4FF; border-color:#B9DCFB;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ">스카이</button>
+          
+            <button type="button" data-pal-idx="4" style="background-color:#FFEBF0; border-color:#F7C2D0;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ">딸기우유</button>
+          
+            <button type="button" data-pal-idx="5" style="background-color:#F1EBFF; border-color:#D2C2FA;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ">라벤더</button>
+          
+            <button type="button" data-pal-idx="6" style="background-color:#FFF1E0; border-color:#F5D2A9;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ">살구</button>
+          
+            <button type="button" data-pal-idx="7" style="background-color:#EEF8DF; border-color:#CBE3A8;" class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ">피스타치오</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="cancel-cat-btn" type="button" class="canva-btn rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-cocoa">취소</button>
+        <button id="save-cat-btn" type="button" class="canva-btn rounded-xl bg-[#DDF5EA] px-4 py-1.5 text-xs font-extrabold text-cocoa">저장하기 ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ↺ 기본값 초기화 확인 모달 ================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-cocoa/45 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-xs rounded-3xl border-2 border-cocoa bg-cream p-5 text-center shadow-[6px_6px_0px_rgba(59,48,42,0.2)]">
+      <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border-[1.5px] border-cocoa bg-[#FFE4E6] text-lg">↺</div>
+      <h2 class="mt-2.5 font-cute text-lg text-cocoa">기본값으로 초기화할까요?</h2>
+      <p class="mt-1 text-xs font-medium text-cocoa-light">편집한 배치·추가·삭제 내역이 원래 8개 카테고리·36개 항목으로 되돌아가요.</p>
+      <div class="mt-4 flex justify-center gap-2">
+        <button id="confirm-cancel-btn" type="button" class="canva-btn rounded-xl bg-white px-4 py-1.5 text-xs font-bold text-cocoa">취소</button>
+        <button id="confirm-ok-btn" type="button" class="canva-btn rounded-xl bg-[#FFE4E6] px-4 py-1.5 text-xs font-extrabold text-cocoa">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 🎬 크게 보기 인터랙티브 시연 모달 ================= -->
+  <div id="demo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-cocoa/55 p-3 backdrop-blur-[3px] sm:p-5">
+    <div class="flex max-h-[94dvh] w-full max-w-[780px] flex-col overflow-y-auto rounded-[24px] border-2 border-cocoa bg-cream p-4 shadow-[8px_8px_0px_rgba(59,48,42,0.22)] sm:p-5">
+      <!-- 모달 헤더 -->
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="dm-cat-badge" class="rounded-full border border-cocoa/40 px-2.5 py-0.5 text-[11px] font-extrabold text-cocoa"></span>
+            <h2 id="dm-title" class="font-cute text-xl text-cocoa sm:text-2xl"></h2>
+          </div>
+          <p id="dm-desc" class="mt-0.5 text-xs font-medium text-cocoa-light sm:text-sm"></p>
+        </div>
+        <button id="close-demo-modal" type="button" class="canva-btn shrink-0 rounded-xl bg-white px-2.5 py-1 text-xs font-extrabold text-cocoa">✕ 닫기</button>
+      </div>
+
+      <!-- 대형 리얼 크롬 시연 화면 -->
+      <div id="dm-stage" class="modal-chrome-wrap mt-3"></div>
+
+      <!-- 인터랙티브 컨트롤 바 -->
+      <div class="mt-3.5 flex flex-col gap-2.5 rounded-2xl border-[1.5px] border-[#E6DBD0] bg-[#FAF4EC] p-3">
+        <!-- 3단계 스텝 점프 버튼 -->
+        <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+          <button type="button" data-modal-step="0" class="modal-step-btn rounded-xl border-[1.5px] border-cocoa bg-white px-2.5 py-1.5 text-left text-xs font-bold text-cocoa transition-all"></button>
+          <button type="button" data-modal-step="1" class="modal-step-btn rounded-xl border-[1.5px] border-cocoa bg-white px-2.5 py-1.5 text-left text-xs font-bold text-cocoa transition-all"></button>
+          <button type="button" data-modal-step="2" class="modal-step-btn rounded-xl border-[1.5px] border-cocoa bg-white px-2.5 py-1.5 text-left text-xs font-bold text-cocoa transition-all"></button>
+        </div>
+
+        <!-- 재생 제어 + 속도 + 이름 복사 + 바로가기 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="dm-play-btn" type="button" class="canva-btn rounded-xl bg-[#DDF5EA] px-3 py-1.5 text-xs font-extrabold text-cocoa">⏸ 일시정지</button>
+            <div class="inline-flex rounded-xl border-[1.5px] border-cocoa bg-white p-0.5">
+              <button id="dm-speed-slow" type="button" class="rounded-lg px-2.5 py-1 text-[11px] font-bold text-cocoa-light">0.7x 천천히</button>
+              <button id="dm-speed-normal" type="button" class="rounded-lg bg-butter px-2.5 py-1 text-[11px] font-extrabold text-cocoa">1x 보통</button>
+            </div>
+            <button id="dm-copy-btn" type="button" class="canva-btn rounded-xl bg-white px-2.5 py-1.5 text-xs font-bold text-cocoa">📋 이름 복사</button>
+          </div>
+
+          <a id="dm-install-link" href="#" target="_blank" rel="noopener noreferrer" class="canva-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFD8BE] px-4 py-1.5 text-xs font-extrabold text-cocoa">
+            <span>바로 설치하기</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 토스트 알림 ================= -->
+  <div id="toast" role="status" aria-live="polite" class="pointer-events-none fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-2xl border-[1.5px] border-cocoa bg-butter px-4 py-2 text-xs font-extrabold text-cocoa shadow-[3px_3px_0px_#3B302A] transition-all duration-200 opacity-100 translate-y-0">
+    <span>✨</span>
+    <span id="toast-msg">"줌잇(설치파일)" 항목이 수정되었어요!</span>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        // =========================================================================
+        // 1. 8가지 캔바 마카롱 파스텔 팔레트 & 전체 36개 직접 설치 URL (Chrome 웹 스토어 상세)
+        // =========================================================================
+        const PASTEL_PALETTES = [
+          { name: '피치', tintBg: '#FFF0EA', pillBorder: '#F5CBB9', pillHover: '#FFF5F0' },
+          { name: '레몬', tintBg: '#FFF8DB', pillBorder: '#F0DF9B', pillHover: '#FFFBE8' },
+          { name: '민트', tintBg: '#E6F9F0', pillBorder: '#B4E8D1', pillHover: '#EFFCF6' },
+          { name: '스카이', tintBg: '#E8F4FF', pillBorder: '#B9DCFB', pillHover: '#F0F8FF' },
+          { name: '딸기우유', tintBg: '#FFEBF0', pillBorder: '#F7C2D0', pillHover: '#FFF2F6' },
+          { name: '라벤더', tintBg: '#F1EBFF', pillBorder: '#D2C2FA', pillHover: '#F7F3FF' },
+          { name: '살구', tintBg: '#FFF1E0', pillBorder: '#F5D2A9', pillHover: '#FFF6EC' },
+          { name: '피스타치오', tintBg: '#EEF8DF', pillBorder: '#CBE3A8', pillHover: '#F5FBE9' }
+        ];
+
+        const DIRECT_URLS = {
+          // 🛡️ 광고 차단·보안
+          'AdBlock': 'https://chromewebstore.google.com/detail/gighmmpiobklfepjocnamgkkbiglidom?hl=ko',
+          'AdGuard': 'https://chromewebstore.google.com/detail/bgnkhhnnamicmpeenaelnjfhikgbkllg?hl=ko',
+          'uBlock Origin Lite': 'https://chromewebstore.google.com/detail/ddkjiahejlhfcafbddmgiahcphecmpfh?hl=ko',
+          'TouchEn PC보안': 'https://chromewebstore.google.com/detail/dncepekefegjiljlfbihljgogephdhph?hl=ko',
+          'ZeroBlur': 'https://chromewebstore.google.com/detail/ckmpibbifmcamfmfelkencbbiilpcfjg?hl=ko',
+
+          // 📝 생산성·메모
+          'Google Docs 오프라인': 'https://chromewebstore.google.com/detail/ghbmnnjooekpmoecnnnilnnbdlolhkhi?hl=ko',
+          'Google Drive Mini': 'https://chromewebstore.google.com/detail/dehdfphabgkllffpepfmahleiphflgbm?hl=ko',
+          'Google Keep': 'https://chromewebstore.google.com/detail/lpcaedmchfhocbbapmcbpinfpgnhiddi?hl=ko',
+          '메모 노트북': 'https://chromewebstore.google.com/detail/jefahagkjmhbdcklaeilcdbmibpbhhlm?hl=ko',
+          'Tango': 'https://chromewebstore.google.com/detail/lggdbpblkekjjbobadliahffoaobaknh?hl=ko',
+          'OneTab': 'https://chromewebstore.google.com/detail/chphlpgkkbolifaimnlloiipkdnihall?hl=ko',
+
+          // 📸 캡처·녹화·주석
+          'GoFullPage': 'https://chromewebstore.google.com/detail/fdpohaocaechififmbbbbbknoalclacl?hl=ko',
+          'Screenity': 'https://chromewebstore.google.com/detail/kbbdabhdfibnancpjfhlkhafgdilcnji?hl=ko',
+          '스크롤 샷 도구': 'https://chromewebstore.google.com/detail/mfpiaehgjbbfednooihadalhehabhcjo?hl=ko',
+          'Page Marker': 'https://chromewebstore.google.com/detail/jfiihjeimjpkpoaekpdpllpaeichkiod?hl=ko',
+          'Presenter Cursor': 'https://chromewebstore.google.com/detail/gjponoohlplibjdnjnbnhbjljffpkkok?hl=ko',
+
+          // 🌐 번역·AI 요약
+          'DeepL': 'https://chromewebstore.google.com/detail/cofdbpoegempjloogbagkncekinflcnj?hl=ko',
+          'Google 번역': 'https://chromewebstore.google.com/detail/aapbdbdomjkkjkaonfhkkikfgjllcleb?hl=ko',
+          'YouTube Summary with ChatGPT & Claude': 'https://chromewebstore.google.com/detail/nmmicjeknamkfloonkhhcjmomieiodli?hl=ko',
+
+          // 🎬 YouTube 활용
+          'Looper for YouTube': 'https://chromewebstore.google.com/detail/iggpfpnahkgpnindfkdncknoldgnccdg?hl=ko',
+          'Unhook': 'https://chromewebstore.google.com/detail/khncfooichmfjbepaaaebmommgaepoid?hl=ko',
+          'Read Comments While Watching': 'https://chromewebstore.google.com/detail/nojdofjkkahhdklccleaaeinfklmlaga?hl=ko',
+          'Screenshot YouTube': 'https://chromewebstore.google.com/detail/gjoijpfmdhbjkkgnmahganhoinjjpohk?hl=ko',
+          'Turn Off the Lights': 'https://chromewebstore.google.com/detail/bfbmjmiodbnnpllbbbfblcplfjjepjdn?hl=ko',
+          'Volume Master': 'https://chromewebstore.google.com/detail/jghecgabfgfdldnmbfkhmffcabddioke?hl=ko',
+          'GIPHY': 'https://chromewebstore.google.com/detail/jlleokkdhkflpmghiioglgmnminbekdi?hl=ko',
+          '네이버 동영상 플러그인': 'https://chromewebstore.google.com/detail/ooadnieabchijkibjpeieeliohjidnjj?hl=ko',
+
+          // 🔗 링크·공유 도구
+          'URL 단축기': 'https://chromewebstore.google.com/detail/url-shortener-for-google/jabkcacglannajohdmbgiejideejeeln',
+          'QR Code Generator': 'https://chromewebstore.google.com/detail/afpbjjgbdimpioenaedcjgkaigggcdpp?hl=ko',
+          '주이즈': 'https://chromewebstore.google.com/detail/mnnhpnpnocjcngehebnfjocjbbddcbfd?hl=ko',
+
+          // 🎨 이미지·디자인
+          '이미지 배경 제거': 'https://chromewebstore.google.com/detail/lidlocdecbjopdnblcplkgcojdnngdif?hl=ko',
+          'Custom Scrollbars': 'https://chromewebstore.google.com/detail/ddbipglapfjojhfapmpmofnaoellkggc?hl=ko',
+
+          // 🧩 기타 유틸리티
+          'Chrome Remote Desktop': 'https://chromewebstore.google.com/detail/inomeogfingihgjfjlpeplalcfajhgai?hl=ko',
+          'Microsoft Bing Search 엔진': 'https://chromewebstore.google.com/detail/ddojnmkongaimkdddgmcccldlfhokcfb?hl=ko',
+          'Google Arts & Culture': 'https://chromewebstore.google.com/detail/akimgimeeoiognljlfchpbkpfbmeapkh?hl=ko',
+          '드래그프리': 'https://chromewebstore.google.com/detail/cnfngpgfjllafbghaimjcmailafcdhod?hl=ko'
+        };
+
+        // =========================================================================
+        // 2. 기본 헤더 · 8개 카테고리 & 36개 확장 프로그램 · 3열 가이드 데이터
+        // =========================================================================
+        const DEFAULT_HEADER = {
+          emoji: '📒',
+          title: '크롬 200% 활용 & 확장 프로그램'
+        };
+
+        const DEFAULT_GUIDE = {
+          title: '✨ 크롬 200% 핵심 요약 가이드',
+          subtitle: '기본 세팅 · 툴바·분할 · 북마크·보안·Gemini AI 한눈에 보기',
+          collapsed: false,
+          cards: [
+            {
+              id: 'g1',
+              num: '01',
+              emoji: '⚙️',
+              title: '크롬 기본 세팅 · 프로필',
+              headerBg: '#F0F7FF',
+              dotColor: '#2563EB',
+              bullets: [
+                { label: '최신 버전 유지:', body: '더보기(⋮) > 설정 > Chrome 정보에서 보안 패치 및 Gemini AI 호환성 확보' },
+                { label: '프로필 시각적 분리:', body: '프로필 아이콘 > 프로필 맞춤설정에서 개인·업무용 테마 색상과 아바타 구분' },
+                { label: '바로가기·시작 선택:', body: '바탕화면 전용 바로가기 생성 및 "시작 시 표시"로 계정 혼선 방지' }
+              ]
+            },
+            {
+              id: 'g2',
+              num: '02',
+              emoji: '🧩',
+              title: '툴바 맞춤 · 화면 분할',
+              headerBg: '#EFFBF5',
+              dotColor: '#059669',
+              bullets: [
+                { label: '툴바 고정·탐색 설정:', body: '설정 > 디자인 > 툴바 맞춤설정으로 분할 보기·시크릿·링크 복사 고정, 북마크바 항상 표시' },
+                { label: '분할 보기:', body: '툴바 분할 아이콘 또는 Win + 방향키로 한 화면에서 두 웹페이지 동시 작업' },
+                { label: '멀티 프로필 3대 효과:', body: '① 확장프로그램 분리로 속도 최적화 ② 구글 계정 권한 충돌 예방 ③ 기기 간 자동 동기화' }
+              ]
+            },
+            {
+              id: 'g3',
+              num: '03',
+              emoji: '⭐',
+              title: '북마크 · 보안 모드 · Gemini AI',
+              headerBg: '#F6F1FF',
+              dotColor: '#7C3AED',
+              bullets: [
+                { label: '북마크 압축·폴더화:', body: '북마크 우클릭 > 수정 > 이름 삭제로 아이콘만 남기고, 폴더 추가로 주제별 정리' }
+              ],
+              compareBox: {
+                leftTitle: '🕵️ 시크릿 모드 (Ctrl+Shift+N)',
+                leftBody: '내 기기 흔적 방지 · 기존 북마크·비번 사용 가능 · 닫으면 기록·쿠키 삭제',
+                rightTitle: '👤 게스트 모드',
+                rightBody: '공용·타인 PC용 · 내 데이터 접근 완전 차단 · 확장프로그램 불가 · 빈 프로필 실행',
+                notice: '공통 주의: 다운로드 파일은 PC에 남으며, 기관·ISP 기록은 유지됨'
+              },
+              bottomBullets: [
+                { label: '크롬 내장 Gemini AI:', body: '설정 > AI 혁신 > Chrome의 Gemini 활성화 후 Alt + G로 실시간 요약·질문 호출' }
+              ]
+            }
+          ]
+        };
+
+        const DEFAULT_CATEGORIES = [
+          {
+            id: 'security',
+            emoji: '🛡️',
+            title: '광고 차단·보안',
+            tintBg: '#FFF0EA',
+            pillBorder: '#F5CBB9',
+            pillHover: '#FFF5F0',
+            items: [
+              { name: 'AdBlock', desc: '웹페이지와 유튜브의 팝업·배너 광고를 원클릭으로 차단해요.' },
+              { name: 'AdGuard', desc: '강력한 광고 필터링과 추적기·방해 팝업을 깔끔하게 막아줘요.' },
+              { name: 'uBlock Origin Lite', desc: '가볍고 빠른 차세대 광고 차단기로 메모리 부담이 적어요.' },
+              { name: 'TouchEn PC보안', desc: '은행·공공기관 로그인 시 키보드 입력을 안전하게 암호화해요.' },
+              { name: 'ZeroBlur', desc: '웹페이지의 흐림(블러) 가림막을 클릭 한 번으로 선명하게 해제해요.' }
+            ]
+          },
+          {
+            id: 'productivity',
+            emoji: '📝',
+            title: '생산성·메모',
+            tintBg: '#FFF8DB',
+            pillBorder: '#F0DF9B',
+            pillHover: '#FFFBE8',
+            items: [
+              { name: 'Google Docs 오프라인', desc: '와이파이가 끊겨도 구글 문서를 계속 작성하고 기기에 저장해요.' },
+              { name: 'Google Drive Mini', desc: '탭 이동 없이 툴바 팝업에서 드라이브 파일을 바로 검색해 열어요.' },
+              { name: 'Google Keep', desc: '웹에서 드래그한 문장과 링크를 노란 메모장에 쏙 저장해요.' },
+              { name: '메모 노트북', desc: '웹서핑 중 브라우저 우측 상단에서 빠르게 할 일을 적는 메모장이에요.' },
+              { name: 'Tango', desc: '화면 클릭 과정을 자동 캡처해 단계별 사용 매뉴얼을 만들어줘요.' },
+              { name: 'OneTab', desc: '수십 개 열린 탭을 목록 하나로 정리해 메모리를 최대 95% 절약해요.' }
+            ]
+          },
+          {
+            id: 'capture',
+            emoji: '📸',
+            title: '캡처·녹화·주석',
+            tintBg: '#E6F9F0',
+            pillBorder: '#B4E8D1',
+            pillHover: '#EFFCF6',
+            items: [
+              { name: 'GoFullPage', desc: '긴 웹페이지 전체를 자동 스크롤해 한 장의 이미지·PDF로 저장해요.' },
+              { name: 'Screenity', desc: '워터마크 없는 무료 화면 녹화와 실시간 주석 그리기를 지원해요.' },
+              { name: '스크롤 샷 도구', desc: '쇼핑몰·블로그의 긴 화면을 아래까지 깔끔하게 이어서 캡처해요.' },
+              { name: 'Page Marker', desc: '웹페이지 위에 형광펜·화살표로 직접 필기하며 설명할 수 있어요.' },
+              { name: 'Presenter Cursor', desc: '발표 시 마우스 커서를 스포트라이트·레이저 포인터로 강조해줘요.' }
+            ]
+          },
+          {
+            id: 'translate-ai',
+            emoji: '🌐',
+            title: '번역·AI 요약',
+            tintBg: '#E8F4FF',
+            pillBorder: '#B9DCFB',
+            pillHover: '#F0F8FF',
+            items: [
+              { name: 'DeepL', desc: '영문 기사를 드래그하면 문맥에 맞는 자연스러운 한국어로 번역해요.' },
+              { name: 'Google 번역', desc: '외국어 웹사이트 전체를 버튼 한 번으로 한국어로 바꿔줘요.' },
+              { name: 'YouTube Summary with ChatGPT & Claude', desc: '긴 유튜브 영상 자막을 AI로 3줄 핵심 요약해줘요.' }
+            ]
+          },
+          {
+            id: 'youtube',
+            emoji: '🎬',
+            title: 'YouTube 활용',
+            tintBg: '#FFEBF0',
+            pillBorder: '#F7C2D0',
+            pillHover: '#FFF2F6',
+            items: [
+              { name: 'Looper for YouTube', desc: '유튜브 영상의 원하는 구간(A~B)을 무한 반복 재생해요.' },
+              { name: 'Unhook', desc: '추천 영상·쇼츠를 숨겨 공부나 업무에 집중할 수 있게 해줘요.' },
+              { name: 'Read Comments While Watching', desc: '영상을 왼쪽에 고정한 채 오른쪽에서 댓글을 동시에 봐요.' },
+              { name: 'Screenshot YouTube', desc: '자막과 버튼 없는 깨끗한 영상 화면을 고화질 스냅샷으로 저장해요.' },
+              { name: 'Turn Off the Lights', desc: '영상 주변을 영화관처럼 어둡게 만들어 몰입감을 높여줘요.' },
+              { name: 'Volume Master', desc: '소리가 작은 유튜브·웹 오디오 볼륨을 최대 600%까지 키워줘요.' },
+              { name: 'GIPHY', desc: '채팅이나 메일 작성 중 어울리는 움짤(GIF)을 바로 검색해 넣어요.' },
+              { name: '네이버 동영상 플러그인', desc: '네이버 TV·블로그 영상을 1080p 고화질로 끊김 없이 재생해요.' }
+            ]
+          },
+          {
+            id: 'share',
+            emoji: '🔗',
+            title: '링크·공유 도구',
+            tintBg: '#F1EBFF',
+            pillBorder: '#D2C2FA',
+            pillHover: '#F7F3FF',
+            items: [
+              { name: 'URL 단축기', desc: '길고 복잡한 웹 주소를 공유하기 편한 짧은 링크로 줄여줘요.' },
+              { name: 'QR Code Generator', desc: '현재 보고 있는 웹페이지의 QR코드를 1초 만에 생성해요.' },
+              { name: '주이즈', desc: '국내 환경에 딱 맞는 깔끔한 단축 URL(joo.is)을 만들어줘요.' }
+            ]
+          },
+          {
+            id: 'design',
+            emoji: '🎨',
+            title: '이미지·디자인',
+            tintBg: '#FFF1E0',
+            pillBorder: '#F5D2A9',
+            pillHover: '#FFF6EC',
+            items: [
+              { name: '이미지 배경 제거', desc: '복잡한 사진 배경을 AI가 깔끔하게 투명 누끼 처리해줘요.' },
+              { name: 'Custom Scrollbars', desc: '크롬 스크롤바를 예쁜 파스텔 색상과 둥근 스타일로 꾸며요.' }
+            ]
+          },
+          {
+            id: 'utility',
+            emoji: '🧩',
+            title: '기타 유틸리티',
+            tintBg: '#EEF8DF',
+            pillBorder: '#CBE3A8',
+            pillHover: '#F5FBE9',
+            items: [
+              { name: 'Chrome Remote Desktop', desc: '크롬 탭 안에서 다른 PC 바탕화면에 안전하게 원격 접속해요.' },
+              { name: 'Microsoft Bing Search 엔진', desc: '주소창 검색 시 Bing 결과와 AI Copilot 요약을 함께 봐요.' },
+              { name: 'Google Arts & Culture', desc: '새 탭을 열 때마다 전 세계 명화 작품과 해설을 감상해요.' },
+              { name: '드래그프리', desc: '복사·우클릭이 막힌 블로그 글을 자유롭게 드래그·복사해요.' }
+            ]
+          }
+        ];
+
+        // 시드 데이터 로드 (내보낸 HTML 파일이면 해당 버전 키를 사용)
+        let seedData = { version: 'default', header: null, categories: null, guide: null };
+        try {
+          const seedEl = document.getElementById('app-seed-data');
+          if (seedEl && seedEl.textContent.trim()) {
+            seedData = JSON.parse(seedEl.textContent);
+          }
+        } catch (e) {}
+
+        const STORAGE_KEY = 'canva_chrome200_editable_v5_' + (seedData.version || 'default');
+        let APP_HEADER = null;
+        let CATEGORIES = [];
+        let APP_GUIDE = null;
+
+        function cloneObj(o) {
+          return JSON.parse(JSON.stringify(o));
+        }
+
+        function ensureScenarioKeys(cats) {
+          cats.forEach(c => {
+            (c.items || []).forEach(it => {
+              if (!it.scenarioKey) it.scenarioKey = it.name;
+            });
+          });
+        }
+
+        function loadData() {
+          try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+              const parsed = JSON.parse(saved);
+              if (parsed && Array.isArray(parsed.categories)) {
+                APP_HEADER = parsed.header || cloneObj(DEFAULT_HEADER);
+                CATEGORIES = parsed.categories;
+                APP_GUIDE = parsed.guide || cloneObj(DEFAULT_GUIDE);
+                ensureScenarioKeys(CATEGORIES);
+                return;
+              }
+            }
+          } catch (e) {}
+
+          APP_HEADER = seedData.header ? cloneObj(seedData.header) : cloneObj(DEFAULT_HEADER);
+          CATEGORIES = Array.isArray(seedData.categories) ? cloneObj(seedData.categories) : cloneObj(DEFAULT_CATEGORIES);
+          APP_GUIDE = seedData.guide ? cloneObj(seedData.guide) : cloneObj(DEFAULT_GUIDE);
+          ensureScenarioKeys(CATEGORIES);
+        }
+
+        function saveData() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              header: APP_HEADER,
+              categories: CATEGORIES,
+              guide: APP_GUIDE
+            }));
+          } catch (e) {
+            showToast('파일 용량이 커서 임시 저장은 생략되었어요. [💾 수정된 HTML 저장]으로 저장해 주세요!');
+          }
+          updateTotalCountBadge();
+        }
+
+        function formatFileSize(bytes) {
+          if (!bytes && bytes !== 0) return '';
+          if (bytes < 1024) return bytes + ' B';
+          if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+          return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function triggerFileDownload(item) {
+          if (!item) return;
+          if (item.fileData) {
+            try {
+              const parts = item.fileData.split(',');
+              const mimeMatch = parts[0].match(/:(.*?);/);
+              const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+              const bstr = atob(parts[1]);
+              let n = bstr.length;
+              const u8arr = new Uint8Array(n);
+              while (n--) u8arr[n] = bstr.charCodeAt(n);
+              const blob = new Blob([u8arr], { type: mime });
+              const blobUrl = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = blobUrl;
+              a.download = item.fileName || (item.name + '.exe');
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+              showToast(`"${a.download}" 다운로드를 시작해요!`);
+              return;
+            } catch (e) {
+              showToast('파일 다운로드 중 오류가 발생했어요.');
+              return;
+            }
+          }
+          const info = getExtensionUrl(item);
+          const a = document.createElement('a');
+          a.href = info.url;
+          a.setAttribute('download', item.fileName || '');
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+
+        function updateTotalCountBadge() {
+          const total = CATEGORIES.reduce((sum, c) => sum + c.items.length, 0);
+          const badge = document.getElementById('total-count-badge');
+          if (badge) badge.textContent = String(total);
+        }
+
+        function getExtensionUrl(item) {
+          if (item && item.fileData) {
+            return {
+              url: '#uploaded-file',
+              isDirect: true,
+              isDownload: true,
+              hasFile: true,
+              fileName: item.fileName || (item.name + '.exe')
+            };
+          }
+          const key = item.scenarioKey || item.name || '';
+          const customUrl = (item.url || '').trim();
+          const isDownload = Boolean(item.isDownload);
+
+          const isLegacyShortenerUrl = key === 'URL 단축기' && customUrl.includes('aacgdipdhmilcpcpbdcloifondogabco');
+          if (customUrl && !isLegacyShortenerUrl && !(customUrl.startsWith('https://chromewebstore.google.com/search/') && DIRECT_URLS[key])) {
+            return { url: customUrl, isDirect: true, isDownload };
+          }
+          if (DIRECT_URLS[key]) return { url: DIRECT_URLS[key], isDirect: true, isDownload };
+          return {
+            url: `https://chromewebstore.google.com/search/${encodeURIComponent(item.name || key)}`,
+            isDirect: false,
+            isDownload
+          };
+        }
+
+        function findItemByName(name) {
+          for (const cat of CATEGORIES) {
+            const idx = cat.items.findIndex(i => i.name === name);
+            if (idx !== -1) return { cat, item: cat.items[idx], idx };
+          }
+          return null;
+        }
+
+        loadData();
+
+        // =========================================================================
+        // 3. 36개 리얼 크롬 브라우저 3단계 스크린캐스트 시나리오 + 폴백
+        // =========================================================================
+        const DEMO_SCENARIOS = {
+          'AdBlock': {
+            tabIcon: '📰', tabTitle: '오늘의 IT 뉴스', url: 'news.naver.com/article/102', extIcon: '✋', extBg: '#EF4444',
+            steps: ['① 배너·사이드 광고가 가득한 뉴스 페이지', '② 툴바 빨간 손바닥 클릭 후 차단 활성', '③ 광고 4개 차단됨! 깔끔해진 기사'],
+            cursors: [{ x: 86, y: 15, click: false }, { x: 89, y: 10, click: true }, { x: 50, y: 55, click: false }],
+            render: (s) => `
+              <div class="flex h-full flex-col bg-white p-2.5 text-[10px]">
+                ${s < 2 ? `<div class="mb-1.5 flex items-center justify-between rounded bg-amber-100 px-2 py-1 border border-amber-300 text-amber-800 font-bold"><span>🔥 특가 광고 배너 90% 할인!</span><span class="text-[8px] bg-amber-200 px-1 rounded">AD</span></div>` : ''}
+                <div class="flex flex-1 gap-2 overflow-hidden">
+                  <div class="flex-1 space-y-1.5">
+                    <div class="font-extrabold text-[11px] text-slate-800">AI 브라우저 생산성 트렌드 리포트</div>
+                    <div class="h-2 w-full rounded bg-slate-200"></div>
+                    <div class="h-2 w-11/12 rounded bg-slate-200"></div>
+                    <div class="h-2 w-10/12 rounded bg-slate-200"></div>
+                    ${s === 2 ? `<div class="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[9px] font-bold text-emerald-700">✓ 방해 광고 4개 모두 제거됨</div>` : ''}
+                  </div>
+                  ${s < 2 ? `<div class="w-20 shrink-0 rounded bg-rose-100 border border-rose-300 p-1.5 text-center text-[8px] font-bold text-rose-700 flex flex-col justify-center"><span>사이드 팝업 광고</span><span class="mt-1 rounded bg-rose-500 text-white px-1 py-0.5">클릭!</span></div>` : ''}
+                </div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-slate-300 bg-white p-2 shadow-lg">
+                    <div class="flex items-center justify-between border-b pb-1"><span class="font-extrabold text-red-600">✋ AdBlock</span><span class="rounded bg-emerald-100 px-1 text-[8px] font-bold text-emerald-700">ON</span></div>
+                    <div class="mt-1.5 text-[9px] text-slate-600">이 페이지에서 차단됨: <strong class="text-red-600 text-[11px]">${s === 1 ? '스캔중' : '4개'}</strong></div>
+                  </div>` : ''}
+              </div>`
+          },
+          'AdGuard': {
+            tabIcon: '🌐', tabTitle: '커뮤니티 인기글', url: 'community.kr/board/hot', extIcon: '🛡️', extBg: '#10B981',
+            steps: ['① 기사 위 방해 팝업과 추적 배너 노출', '② 툴바 초록 방패 클릭 후 보호 토글 ON', '③ 팝업·추적 광고 깔끔하게 제거 완료'],
+            cursors: [{ x: 52, y: 48, click: false }, { x: 89, y: 10, click: true }, { x: 78, y: 26, click: true }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-50 p-2.5 text-[10px]">
+                <div class="rounded-lg bg-white p-2 border border-slate-200 space-y-1.5">
+                  <div class="font-bold text-slate-800">주말 캠핑장 추천 BEST 5</div>
+                  <div class="h-2 w-full rounded bg-slate-200"></div>
+                  <div class="h-2 w-4/5 rounded bg-slate-200"></div>
+                </div>
+                ${s === 0 ? `<div class="absolute inset-x-8 top-9 z-20 rounded-xl border-2 border-rose-400 bg-white p-2.5 text-center shadow-xl"><div class="text-[10px] font-extrabold text-rose-600">⚠️ 당첨 축하! 쿠폰 받기 팝업</div><div class="mt-1 text-[8px] text-slate-400">추적 스크립트 3개 감지됨</div></div>` : ''}
+                ${s === 1 ? `<div class="scan-line z-20"></div>` : ''}
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-emerald-300 bg-white p-2 shadow-lg">
+                    <div class="flex items-center justify-between"><span class="font-extrabold text-emerald-700">🛡️ AdGuard</span><span class="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-bold text-white">ON</span></div>
+                    <div class="mt-1 text-[9px] text-slate-600">${s === 1 ? '요소 차단 스캔 중...' : '✓ 팝업·추적기 차단 완료'}</div>
+                  </div>` : ''}
+              </div>`
+          },
+          'uBlock Origin Lite': {
+            tabIcon: '📝', tabTitle: '맛집 리뷰 블로그', url: 'blog.example.com/review', extIcon: '🛡️', extBg: '#991B1B',
+            steps: ['① 무거운 광고로 느려진 블로그 화면', '② 툴바 방패 클릭 후 필터링 "최적" 이동', '③ 광고 즉시 제거 & 초고속 로딩 완료'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 80, y: 34, click: true }, { x: 45, y: 55, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                ${s < 2 ? `<div class="mb-2 h-8 rounded bg-orange-100 border border-orange-300 flex items-center justify-center font-bold text-orange-700">무거운 동영상 배너 광고 (로딩 지연)</div>` : `<div class="mb-2 inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700">⚡ 페이지 로딩 2.4배 빨라짐</div>`}
+                <div class="space-y-1.5">
+                  <div class="font-bold text-slate-800">성수동 브런치 카페 솔직 후기</div>
+                  <div class="h-2 w-full rounded bg-slate-200"></div>
+                  <div class="h-2 w-5/6 rounded bg-slate-200"></div>
+                </div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-slate-300 bg-white p-2 shadow-lg">
+                    <div class="font-extrabold text-[#991B1B] text-[10px]">🛡️ uBlock Lite</div>
+                    <div class="mt-1.5 text-[8px] text-slate-500 flex justify-between"><span>기본</span><span class="font-bold text-red-700">최적</span><span>완전</span></div>
+                    <div class="mt-0.5 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-red-600 transition-all" style="width:${s === 1 ? '35%' : '70%'}"></div></div>
+                  </div>` : ''}
+              </div>`
+          },
+          'TouchEn PC보안': {
+            tabIcon: '🏦', tabTitle: '안전은행 인터넷뱅킹', url: 'https://www.bank.kr/login', extIcon: '🔐', extBg: '#2563EB',
+            steps: ['① 은행 로그인 페이지 접속 (bank.kr)', '② 비밀번호 입력칸 클릭 후 키보드 보안 점등', '③ 암호화 점(••••)으로 안전하게 입력'],
+            cursors: [{ x: 45, y: 52, click: false }, { x: 48, y: 58, click: true }, { x: 56, y: 58, click: false }],
+            render: (s) => `
+              <div class="flex h-full items-center justify-center bg-sky-50/70 p-2 text-[10px]">
+                <div class="w-56 rounded-xl border border-sky-200 bg-white p-3 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-blue-700">🏦 안전은행 로그인</span>
+                    ${s >= 1 ? `<span class="rounded-full bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">🛡️ 키보드 보안 ON</span>` : ''}
+                  </div>
+                  <div class="mt-2 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[9px] text-slate-500">user_hong2026</div>
+                  <div class="mt-1.5 rounded border-2 ${s >= 1 ? 'border-emerald-500 bg-emerald-50/30' : 'border-slate-200'} px-2 py-1 text-[10px] font-bold tracking-widest text-slate-800">
+                    ${s === 0 ? '<span class="text-slate-400 font-normal tracking-normal">비밀번호 입력</span>' : s === 1 ? '•••|' : '•••••••• ✓'}
+                  </div>
+                </div>
+              </div>`
+          },
+          'ZeroBlur': {
+            tabIcon: '📖', tabTitle: '퀴즈·자료 페이지', url: 'study.docs.kr/answer', extIcon: '✨', extBg: '#6366F1',
+            steps: ['① 흐림(블러) 가림막으로 가려진 웹 텍스트', '② 툴바 ZeroBlur 아이콘 클릭', '③ 블러가 즉시 해제되어 선명하게 열람!'],
+            cursors: [{ x: 50, y: 52, click: false }, { x: 89, y: 10, click: true }, { x: 50, y: 52, click: false }],
+            render: (s) => `
+              <div class="h-full bg-slate-50 p-2.5 text-[10px]">
+                <div class="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2">
+                  <div class="flex items-center justify-between text-[9px] text-slate-500"><span>📘 핵심 정답 해설</span>${s >= 1 ? `<span class="rounded bg-indigo-100 px-1.5 py-0.5 font-bold text-indigo-700">✨ ZeroBlur 활성</span>` : ''}</div>
+                  <div class="rounded-lg bg-slate-100 p-2 space-y-1 transition-all duration-300 ${s < 2 ? 'blur-[3.5px]' : ''}">
+                    <div class="font-bold text-slate-800">정답: 3번 (비동기 이벤트 루프)</div>
+                    <div class="text-slate-600">해설: 콜 스택이 비어 있을 때 태스크 큐에서 작업을 가져와 실행합니다.</div>
+                  </div>
+                  ${s === 2 ? `<div class="text-[8.5px] font-bold text-emerald-700">✓ 블러 필터 해제 완료!</div>` : ''}
+                </div>
+              </div>`
+          },
+          'Google Docs 오프라인': {
+            tabIcon: '📄', tabTitle: '기획안_최종.docs', url: 'docs.google.com/document/d/1', extIcon: '☁️', extBg: '#3B82F6',
+            steps: ['① 편집 중 Wi-Fi 연결 끊김 (오프라인)', '② 커서로 본문 내용 계속 타이핑 작성', '③ "이 기기에 저장됨 ✓" 안전하게 작업'],
+            cursors: [{ x: 65, y: 20, click: false }, { x: 48, y: 58, click: true }, { x: 60, y: 58, click: false }],
+            render: (s) => `
+              <div class="flex h-full flex-col bg-slate-100 p-2 text-[10px]">
+                <div class="flex items-center justify-between rounded-t-lg bg-white px-2.5 py-1 border-b border-slate-200">
+                  <span class="font-bold text-blue-700">📄 기획안_최종</span>
+                  <span class="rounded-full px-2 py-0.5 text-[8px] font-bold ${s === 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">
+                    ${s === 0 ? '📡 오프라인 전환됨' : '☁️ 이 기기에 저장됨 ✓'}
+                  </span>
+                </div>
+                <div class="flex-1 rounded-b-lg bg-white p-3 space-y-1.5">
+                  <div class="font-bold text-slate-800">1. 프로젝트 핵심 목표</div>
+                  <div class="text-slate-600">${s === 0 ? '인터넷이 끊겼지만...' : s === 1 ? '인터넷 없이도 계속 작성 중|' : '인터넷 없이도 계속 작성 중입니다! (재연결 시 자동 동기화)'}</div>
+                </div>
+              </div>`
+          },
+          'Google Drive Mini': {
+            tabIcon: '📰', tabTitle: '업무 대시보드', url: 'notion.so/my-workspace', extIcon: '📁', extBg: '#16A34A',
+            steps: ['① 다른 웹페이지 작업 중 자료 필요', '② 툴바 Drive Mini 아이콘 클릭', '③ 탭 이동 없이 팝업에서 파일 검색·열기'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 74, y: 36, click: true }, { x: 74, y: 54, click: true }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-50 p-2.5 text-[10px]">
+                <div class="text-slate-400 font-bold">현재 보고 있는 업무 페이지</div>
+                <div class="mt-2 h-2 w-3/4 rounded bg-slate-200"></div>
+                <div class="mt-1.5 h-2 w-1/2 rounded bg-slate-200"></div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-44 rounded-xl border border-slate-300 bg-white p-2 shadow-xl">
+                    <div class="flex items-center gap-1 rounded bg-slate-100 px-1.5 py-1 text-[9px] text-slate-600">${s === 1 ? '발표...' : '발표자료.pptx'}</div>
+                    <div class="mt-1.5 space-y-1">
+                      <div class="flex items-center justify-between rounded px-1.5 py-1 ${s === 2 ? 'bg-blue-50 border border-blue-200 font-bold text-blue-700' : 'text-slate-700'}">
+                        <span>📊 2026_발표자료.pptx</span><span class="text-[8px]">열기</span>
+                      </div>
+                      <div class="px-1.5 py-0.5 text-[9px] text-slate-500">📁 디자인_리소스 폴더</div>
+                    </div>
+                  </div>` : ''}
+              </div>`
+          },
+          'Google Keep': {
+            tabIcon: '📚', tabTitle: '디자인 아티클', url: 'design.blog/ux-tips', extIcon: '💡', extBg: '#F59E0B',
+            steps: ['① 웹 기사에서 중요 문장 드래그 선택', '② 툴바 Keep 전구 아이콘 클릭', '③ 노란 메모장에 문장+URL 자동 저장!'],
+            cursors: [{ x: 38, y: 45, click: true }, { x: 89, y: 10, click: true }, { x: 76, y: 48, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="font-bold text-slate-800">좋은 UX를 만드는 3가지 법칙</div>
+                <p class="mt-1.5 leading-relaxed text-slate-600">
+                  사용자가 고민하지 않게 하라.
+                  <span class="bg-sky-200 px-0.5 font-semibold text-slate-900">직관적인 시각 피드백이 만족도를 2배 높인다.</span>
+                </p>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-44 rounded-xl border-2 border-amber-300 bg-[#FFF9C4] p-2 shadow-lg">
+                    <div class="flex items-center justify-between text-[9px] font-extrabold text-amber-800"><span>💡 Google Keep</span><span>${s === 2 ? '저장됨 ✓' : '저장 중...'}</span></div>
+                    <div class="mt-1 text-[9px] text-slate-800 font-semibold">"직관적인 시각 피드백이 만족도를 2배 높인다."</div>
+                    <div class="mt-1 truncate text-[8px] text-amber-700 underline">design.blog/ux-tips</div>
+                  </div>` : ''}
+              </div>`
+          },
+          '메모 노트북': {
+            tabIcon: '🛒', tabTitle: '웹서핑 중 아이디어', url: 'google.com/search', extIcon: '📒', extBg: '#EAB308',
+            steps: ['① 웹서핑 중 문득 떠오른 할 일', '② 툴바 메모 노트북 아이콘 클릭', '③ 우측 상단 미니 메모장에 즉시 기록·저장'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 75, y: 40, click: true }, { x: 75, y: 55, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-50 p-2.5 text-[10px]">
+                <div class="h-3 w-32 rounded bg-slate-200"></div>
+                <div class="mt-2 h-2 w-48 rounded bg-slate-200"></div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-44 rounded-xl border-2 border-amber-400 bg-[#FFFDF0] p-2 shadow-lg">
+                    <div class="flex justify-between border-b border-amber-200 pb-1 text-[9px] font-bold text-amber-800"><span>📒 메모 노트북</span><span class="text-emerald-600">${s === 2 ? '자동저장 ✓' : '입력중'}</span></div>
+                    <div class="mt-1.5 space-y-1 text-[9px] text-slate-700">
+                      <div>☑️ 오후 3시 팀 미팅 준비</div>
+                      <div>${s === 2 ? '☑️ 크롬 확장 자료 공유하기' : '☐ 크롬 확장 자료...|'}</div>
+                    </div>
+                  </div>` : ''}
+              </div>`
+          },
+          'Tango': {
+            tabIcon: '⚙️', tabTitle: '사내 관리자 시스템', url: 'admin.company.com/setup', extIcon: '🟠', extBg: '#F97316',
+            steps: ['① 툴바 Tango 클릭 후 "캡처 시작"', '② 화면 버튼 2곳 클릭 (주황 강조 박스)', '③ 단계별 스크린샷 매뉴얼 자동 완성!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 32, y: 55, click: true }, { x: 68, y: 55, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                ${s < 2 ? `
+                  <div class="flex items-center justify-between mb-2"><span class="font-bold text-slate-700">신규 계정 등록</span>${s === 1 ? `<span class="rounded-full bg-orange-500 px-2 py-0.5 text-[8px] font-bold text-white">● 캡처 중 (2단계)</span>` : ''}</div>
+                  <div class="flex gap-2 mt-3">
+                    <div class="rounded-lg px-3 py-1.5 text-[9px] font-bold ${s === 1 ? 'border-2 border-orange-500 bg-orange-50 text-orange-700 ring-2 ring-orange-200' : 'bg-slate-100 text-slate-600'}">1. 새 멤버 추가</div>
+                    <div class="rounded-lg px-3 py-1.5 text-[9px] font-bold ${s === 1 ? 'border-2 border-orange-500 bg-orange-50 text-orange-700' : 'bg-slate-100 text-slate-600'}">2. 저장하기</div>
+                  </div>` : `
+                  <div class="rounded-xl border border-orange-200 bg-orange-50/60 p-2">
+                    <div class="font-extrabold text-orange-700 text-[10px]">✨ 자동 생성된 매뉴얼 (2 Steps)</div>
+                    <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                      <div class="rounded bg-white p-1.5 border border-orange-200 text-[8px]"><strong>Step 1.</strong> '새 멤버 추가' 클릭</div>
+                      <div class="rounded bg-white p-1.5 border border-orange-200 text-[8px]"><strong>Step 2.</strong> '저장하기' 클릭</div>
+                    </div>
+                  </div>`}
+              </div>`
+          },
+          'OneTab': {
+            tabIcon: '📑', tabTitle: '탭 12개 열림...', url: 'chrome-extension://onetab', extIcon: '🔻', extBg: '#2563EB',
+            steps: ['① 크롬 상단에 탭이 빼곡히 열린 상태', '② 툴바 OneTab 깔때기 아이콘 클릭', '③ 탭 1개 목록으로 쏙 정리! 메모리 95% 절약'],
+            cursors: [{ x: 40, y: 6, click: false }, { x: 89, y: 10, click: true }, { x: 45, y: 55, click: false }],
+            render: (s) => `
+              <div class="h-full bg-white p-2.5 text-[10px]">
+                ${s < 2 ? `
+                  <div class="flex flex-wrap gap-1 mb-2">
+                    ${['뉴스','유튜브','메일','노션','번역','쇼핑','블로그','지도','드라이브'].map(t => `<span class="rounded bg-slate-200 px-1.5 py-0.5 text-[8px] font-semibold text-slate-700">🌐 ${t}</span>`).join('')}
+                  </div>
+                  <div class="rounded-lg bg-rose-50 border border-rose-200 p-2 text-[9px] text-rose-700 font-bold">⚠️ 열린 탭 12개 · 메모리 사용량 높음</div>` : `
+                  <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-2">
+                    <div class="flex items-center justify-between"><span class="font-extrabold text-blue-700">🔻 OneTab (12개 탭 정리됨)</span><span class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[8px] font-bold text-emerald-700">95% 메모리 절약</span></div>
+                    <div class="mt-1.5 space-y-0.5 text-[8.5px] text-blue-600 underline">
+                      <div>• 오늘의 IT 뉴스 · 유튜브 강의 · 메일함</div>
+                      <div>• 노션 워크스페이스 외 8개 (모두 복원)</div>
+                    </div>
+                  </div>`}
+              </div>`
+          },
+          'GoFullPage': {
+            tabIcon: '🛍️', tabTitle: '상세페이지 전체보기', url: 'shop.store.kr/detail/99', extIcon: '📷', extBg: '#0EA5E9',
+            steps: ['① 세로로 아주 긴 웹페이지 열람', '② 툴바 카메라 클릭 후 자동 스크롤 스캔', '③ 전체가 합쳐진 긴 이미지 PNG/PDF 저장'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 50, y: 45, click: false }, { x: 75, y: 24, click: true }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-50 p-2 text-[10px]">
+                ${s === 1 ? `<div class="mb-1.5 rounded bg-sky-100 px-2 py-1 text-[9px] font-bold text-sky-700">📸 자동 스크롤 캡처 중... 78%</div><div class="scan-line"></div>` : ''}
+                ${s < 2 ? `
+                  <div class="space-y-1.5 rounded bg-white p-2 border border-slate-200">
+                    <div class="h-8 rounded bg-sky-100 flex items-center justify-center font-bold text-sky-700">상단 히어로 섹션</div>
+                    <div class="h-8 rounded bg-slate-100 flex items-center justify-center text-slate-500">중간 상세 설명 영역...</div>
+                  </div>` : `
+                  <div class="flex h-full items-center gap-2.5 rounded-lg bg-slate-800 p-2 text-white">
+                    <div class="h-full w-14 rounded bg-white p-1 flex flex-col gap-1"><div class="h-4 bg-sky-200 rounded"></div><div class="h-4 bg-amber-100 rounded"></div><div class="flex-1 bg-slate-200 rounded"></div></div>
+                    <div class="flex-1 space-y-1.5">
+                      <div class="font-bold text-sky-300">✓ 전체 페이지 캡처 완료!</div>
+                      <div class="flex gap-1.5"><span class="rounded bg-sky-500 px-2 py-0.5 text-[9px] font-bold">PNG 저장</span><span class="rounded bg-emerald-500 px-2 py-0.5 text-[9px] font-bold">PDF 저장</span></div>
+                    </div>
+                  </div>`}
+              </div>`
+          },
+          'Screenity': {
+            tabIcon: '💻', tabTitle: '강의 시연 화면', url: 'app.canva.com/design', extIcon: '🎥', extBg: '#6366F1',
+            steps: ['① 툴바 Screenity 클릭 후 녹화 시작', '② 하단 컨트롤 바 + 웹캠·펜 도구 등장', '③ 빨간 동그라미 주석 그리며 설명·저장'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 45, y: 45, click: true }, { x: 52, y: 82, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                  <div class="font-bold text-slate-700">디자인 툴 사용법 안내</div>
+                  <div class="mt-2 inline-block rounded bg-indigo-100 px-2 py-1 font-bold text-indigo-700 relative">
+                    공유 버튼 클릭
+                    ${s === 2 ? `<div class="absolute -inset-1.5 rounded-full border-2 border-red-500"></div>` : ''}
+                  </div>
+                </div>
+                ${s >= 1 ? `
+                  <div class="absolute bottom-2 left-2.5 flex items-center gap-1.5 rounded-full bg-slate-900/90 px-2.5 py-1 text-[9px] text-white shadow-lg">
+                    <span class="h-2 w-2 rounded-full bg-red-500"></span><span>00:14</span><span>🎤</span><span class="${s === 2 ? 'text-red-400 font-bold' : ''}">✏️ 펜</span>
+                  </div>
+                  <div class="absolute bottom-2 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-indigo-400 bg-amber-100 text-sm shadow">👩‍🏫</div>` : ''}
+              </div>`
+          },
+          '스크롤 샷 도구': {
+            tabIcon: '📜', tabTitle: '긴 블로그 포스팅', url: 'blog.naver.com/post/77', extIcon: '📸', extBg: '#10B981',
+            steps: ['① 긴 블로그/쇼핑 페이지 열람', '② 툴바 클릭 후 "전체 스크롤 캡처" 선택', '③ 아래까지 이어진 긴 스크린샷 완성!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 76, y: 30, click: true }, { x: 50, y: 55, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2 text-[10px]">
+                ${s === 1 ? `<div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-emerald-300 bg-white p-1.5 shadow-lg text-[9px]"><div class="rounded bg-emerald-50 px-1.5 py-1 font-bold text-emerald-700">📸 전체 스크롤 캡처</div><div class="px-1.5 py-0.5 text-slate-500">보이는 영역만</div></div>` : ''}
+                <div class="space-y-1.5">
+                  <div class="rounded bg-emerald-50 p-1.5 font-bold text-emerald-800">제주도 3박 4일 여행 코스 총정리</div>
+                  <div class="h-2 w-full rounded bg-slate-200"></div>
+                  <div class="h-2 w-5/6 rounded bg-slate-200"></div>
+                  ${s === 2 ? `<div class="mt-2 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700">✓ 스크롤 이어붙이기 완료 (1280×4200px)</div>` : ''}
+                </div>
+              </div>`
+          },
+          'Page Marker': {
+            tabIcon: '📖', tabTitle: '온라인 수업 자료', url: 'edu.class.kr/lesson3', extIcon: '🖍️', extBg: '#EC4899',
+            steps: ['① 수업/발표용 웹페이지 열기', '② 툴바 펜 아이콘 클릭 후 그리기 팔레트 등장', '③ 웹페이지 핵심 문장에 빨간 형광펜 밑줄!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 25, y: 52, click: true }, { x: 62, y: 52, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="font-bold text-slate-800">오늘의 핵심 포인트</div>
+                <p class="mt-2 text-slate-700 leading-relaxed">
+                  웹 브라우저 위에서도
+                  <span class="${s === 2 ? 'border-b-[3px] border-red-500 bg-yellow-200/80 font-bold' : ''}">핵심 문장에 바로 필기</span>하며 설명할 수 있습니다.
+                </p>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 flex items-center gap-1 rounded-full border border-pink-300 bg-white px-2 py-1 text-[10px] shadow-md">
+                    <span class="rounded-full bg-red-100 px-1">🖍️</span><span>✏️</span><span>🧽</span>
+                  </div>` : ''}
+              </div>`
+          },
+          'Presenter Cursor': {
+            tabIcon: '📊', tabTitle: '프레젠테이션 화면', url: 'slides.google.com/present', extIcon: '🎯', extBg: '#F59E0B',
+            steps: ['① 발표 화면에서 작은 기본 마우스 커서', '② 툴바 Presenter Cursor 아이콘 클릭', '③ 노란 스포트라이트+빨간 레이저로 강조!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 45, y: 50, click: false }, { x: 64, y: 58, click: true }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-900 p-3 text-white text-[10px]">
+                <div class="font-bold text-amber-300">2026 상반기 성과 발표</div>
+                <div class="mt-2 grid grid-cols-2 gap-2">
+                  <div class="rounded bg-slate-800 p-2 text-[9px]">신규 가입자 +42%</div>
+                  <div class="rounded bg-slate-800 p-2 text-[9px] relative">
+                    핵심 매출 지표 ▲
+                    ${s === 2 ? `<div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-yellow-300/35 ring-2 ring-yellow-300 flex items-center justify-center"><span class="h-2.5 w-2.5 rounded-full bg-red-500 shadow-[0_0_8px_#EF4444]"></span></div>` : ''}
+                  </div>
+                </div>
+              </div>`
+          },
+          'DeepL': {
+            tabIcon: '🌍', tabTitle: 'Global Tech News', url: 'techcrunch.com/ai-update', extIcon: '📘', extBg: '#0F2B46',
+            steps: ['① 영문 뉴스 기사에서 문장 드래그', '② 옆에 뜬 DeepL 미니 번역 버튼 클릭', '③ 자연스러운 한국어 번역 말풍선 표시!'],
+            cursors: [{ x: 35, y: 34, click: true }, { x: 72, y: 38, click: true }, { x: 55, y: 65, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="font-bold text-slate-800">AI Tools Reshape Daily Workflow</div>
+                <p class="mt-1 text-slate-600">
+                  <span class="bg-sky-100 px-0.5 font-medium text-slate-900">Smart browser extensions save hours every week.</span>
+                  ${s === 1 ? `<span class="ml-1 inline-block rounded bg-[#0F2B46] px-1 py-0.5 text-[8px] font-bold text-white">D 번역</span>` : ''}
+                </p>
+                ${s === 2 ? `
+                  <div class="mt-2 rounded-xl border border-sky-300 bg-sky-50 p-2 shadow-sm">
+                    <div class="text-[8px] font-extrabold text-[#0F2B46]">📘 DeepL 한국어 번역</div>
+                    <div class="mt-0.5 font-bold text-slate-800">"스마트한 브라우저 확장 프로그램은 매주 수 시간을 절약해 줍니다."</div>
+                  </div>` : ''}
+              </div>`
+          },
+          'Google 번역': {
+            tabIcon: '🗽', tabTitle: 'World News Daily', url: 'en.wikipedia.org/wiki/Space', extIcon: '🌐', extBg: '#2563EB',
+            steps: ['① 외국어 웹사이트 접속', '② 툴바 Google 번역에서 "이 페이지 번역"', '③ 페이지 전체가 한국어로 한 번에 전환!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 76, y: 32, click: true }, { x: 45, y: 55, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="font-extrabold text-[11px] text-slate-800">${s === 2 ? '우주 망원경이 새로운 행성을 발견하다' : 'Space Telescope Discovers New Planet'}</div>
+                <p class="mt-1.5 text-slate-600 leading-relaxed">
+                  ${s === 2 ? '과학자들은 어제 지구와 유사한 환경을 가진 새로운 외계 행성을 관측했다고 발표했습니다.' : 'Scientists announced yesterday the observation of a new exoplanet with Earth-like conditions.'}
+                </p>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-blue-200 bg-white p-1.5 shadow-lg text-[9px]">
+                    <div class="font-bold text-blue-700">🌐 Google 번역</div>
+                    <div class="mt-1 rounded bg-blue-600 px-1.5 py-0.5 text-center font-bold text-white">${s === 2 ? '한국어 번역 완료 ✓' : '이 페이지 번역'}</div>
+                  </div>` : ''}
+              </div>`
+          },
+          'YouTube Summary with ChatGPT & Claude': {
+            tabIcon: '▶️', tabTitle: '1시간 AI 특강 - YouTube', url: 'youtube.com/watch?v=ai26', extIcon: '🤖', extBg: '#10A37F',
+            steps: ['① 유튜브 강의 우측 상단 패널 확인', '② "AI 요약" 버튼 클릭', '③ 1시간 영상의 3줄 핵심 요약 즉시 생성!'],
+            cursors: [{ x: 78, y: 24, click: false }, { x: 82, y: 24, click: true }, { x: 76, y: 55, click: false }],
+            render: (s) => `
+              <div class="flex h-full gap-2 bg-white p-2 text-[9.5px]">
+                <div class="flex-1 rounded-lg bg-slate-900 p-2 text-white flex flex-col justify-between">
+                  <span class="text-[8px] text-slate-300">AI 생산성 특강 (58:20)</span>
+                  <div class="text-center text-lg">▶️</div>
+                  <div class="h-1 w-full rounded bg-slate-700"><div class="h-full w-1/3 bg-red-500"></div></div>
+                </div>
+                <div class="w-40 shrink-0 rounded-lg border border-emerald-200 bg-emerald-50/50 p-1.5">
+                  <div class="flex items-center justify-between border-b border-emerald-200 pb-1">
+                    <span class="font-extrabold text-emerald-800 text-[8.5px]">Transcript & Summary</span>
+                    <span class="rounded bg-emerald-600 px-1 py-0.5 text-[7.5px] font-bold text-white">✨ AI요약</span>
+                  </div>
+                  ${s < 2 ? `<div class="mt-1.5 text-[8px] text-slate-500">00:00 안녕하세요 오늘은...<br/>00:15 핵심 3가지를...</div>` : `<div class="mt-1 space-y-0.5 text-[8px] font-semibold text-slate-800"><div>1️⃣ 핵심 프롬프트 공식</div><div>2️⃣ 자동화 워크플로우</div><div>3️⃣ 실무 적용 사례 3선</div></div>`}
+                </div>
+              </div>`
+          },
+          'Looper for YouTube': {
+            tabIcon: '▶️', tabTitle: '영어 회화 쉐도잉 - YouTube', url: 'youtube.com/watch?v=eng', extIcon: '🔁', extBg: '#EF4444',
+            steps: ['① 영상 하단 "🔁 Loop" 버튼 클릭', '② 반복 구간 슬라이더 0:45~1:15 설정', '③ 1:15 도달 시 0:45로 자동 무한 반복!'],
+            cursors: [{ x: 42, y: 76, click: true }, { x: 58, y: 62, click: true }, { x: 38, y: 62, click: false }],
+            render: (s) => `
+              <div class="flex h-full flex-col bg-white p-2 text-[9.5px]">
+                <div class="flex-1 rounded-lg bg-slate-900 p-2 text-white flex flex-col justify-between">
+                  <div class="flex justify-between text-[8px] text-slate-300"><span>원어민 필수 표현 10분</span>${s === 2 ? `<span class="rounded bg-red-500 px-1.5 font-bold text-white">🔁 구간 반복 중</span>` : ''}</div>
+                  <div class="text-center text-sm font-bold text-amber-300">"Could you say that again?"</div>
+                  <div>
+                    <div class="relative h-1.5 w-full rounded bg-slate-700">
+                      ${s >= 1 ? `<div class="absolute left-[30%] w-[32%] h-full bg-amber-400 rounded"></div>` : ''}
+                      <div class="absolute top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-red-500 transition-all" style="left:${s === 2 ? '32%' : '58%'}"></div>
+                    </div>
+                    <div class="mt-1 flex justify-between text-[8px] text-slate-300"><span>${s === 2 ? '0:45 ↺' : '1:15'}</span><span>구간: 0:45 ~ 1:15</span></div>
+                  </div>
+                </div>
+                <div class="mt-1.5 flex items-center gap-1.5 text-[8.5px]">
+                  <span class="rounded-full px-2 py-0.5 font-bold ${s >= 1 ? 'bg-red-100 text-red-700 border border-red-300' : 'bg-slate-100 text-slate-600'}">🔁 Loop ${s >= 1 ? 'ON' : ''}</span>
+                  <span class="text-slate-400">👍 1.2만 · 공유</span>
+                </div>
+              </div>`
+          },
+          'Unhook': {
+            tabIcon: '▶️', tabTitle: '코딩 강의 - YouTube', url: 'youtube.com/watch?v=code', extIcon: '🧘', extBg: '#6366F1',
+            steps: ['① 추천 영상·쇼츠로 산만한 유튜브 화면', '② 툴바 Unhook에서 "추천·쇼츠 숨기기" ON', '③ 방해 요소 싹 제거! 영상에만 완벽 집중'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 80, y: 30, click: true }, { x: 45, y: 55, click: false }],
+            render: (s) => `
+              <div class="relative flex h-full gap-2 bg-white p-2 text-[9px]">
+                <div class="flex-1 rounded-lg bg-slate-900 p-2 text-white flex flex-col items-center justify-center">
+                  <div class="text-base">▶️</div>
+                  <div class="mt-1 font-bold">${s === 2 ? '🧘 집중 시청 모드' : '파이썬 기초 강의'}</div>
+                </div>
+                ${s < 2 ? `
+                  <div class="w-24 space-y-1">
+                    <div class="rounded bg-rose-100 p-1 text-[8px] font-bold text-rose-700">🔥 쇼츠 추천</div>
+                    <div class="rounded bg-slate-100 p-1 text-[8px] text-slate-600">먹방 브이로그</div>
+                    <div class="rounded bg-slate-100 p-1 text-[8px] text-slate-600">웃긴 고양이</div>
+                  </div>` : ''}
+                ${s === 1 ? `<div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-indigo-300 bg-white p-1.5 shadow-lg"><div class="font-bold text-indigo-700">🧘 Unhook</div><div class="mt-1 flex justify-between text-[8px]"><span>추천·쇼츠 숨김</span><span class="rounded bg-indigo-600 px-1 text-white">ON</span></div></div>` : ''}
+              </div>`
+          },
+          'Read Comments While Watching': {
+            tabIcon: '▶️', tabTitle: '신곡 뮤직비디오 - YouTube', url: 'youtube.com/watch?v=mv', extIcon: '💬', extBg: '#EC4899',
+            steps: ['① 유튜브 영상 시청 중 댓글 확인 필요', '② 확장 버튼 클릭으로 화면 좌우 분할!', '③ 왼쪽 영상 고정 + 오른쪽 댓글 동시 감상'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 75, y: 45, click: false }, { x: 75, y: 72, click: false }],
+            render: (s) => `
+              <div class="flex h-full gap-2 bg-white p-2 text-[9px]">
+                <div class="${s >= 1 ? 'w-1/2' : 'w-full'} rounded-lg bg-slate-900 p-2 text-white flex flex-col items-center justify-center transition-all">
+                  <div class="text-base">🎵 ▶️</div>
+                  <div class="mt-1 text-[8px] text-slate-300">영상 고정 재생 중</div>
+                </div>
+                ${s >= 1 ? `
+                  <div class="flex-1 rounded-lg border border-pink-200 bg-pink-50/40 p-1.5 space-y-1 overflow-hidden">
+                    <div class="font-bold text-pink-700 text-[8.5px]">💬 실시간 댓글 (스크롤)</div>
+                    <div class="rounded bg-white p-1 text-[8px] shadow-sm"><strong>민수:</strong> 이 부분 진짜 좋네요!</div>
+                    <div class="rounded bg-white p-1 text-[8px] shadow-sm"><strong>지영:</strong> 영상 보면서 댓글 보기 꿀팁👍</div>
+                  </div>` : ''}
+              </div>`
+          },
+          'Screenshot YouTube': {
+            tabIcon: '▶️', tabTitle: '요리 레시피 - YouTube', url: 'youtube.com/watch?v=cook', extIcon: '📷', extBg: '#0EA5E9',
+            steps: ['① 유튜브 플레이어 하단 "📷 Screenshot" 버튼', '② 버튼 클릭 시 찰칵! 플래시 효과', '③ 자막·UI 없는 깨끗한 원본 스냅샷 저장'],
+            cursors: [{ x: 70, y: 78, click: false }, { x: 70, y: 78, click: true }, { x: 50, y: 45, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-900 p-2 text-white text-[9.5px] flex flex-col justify-between">
+                ${s === 1 ? `<div class="camera-flash absolute inset-0 z-30 bg-white pointer-events-none"></div>` : ''}
+                <div class="flex-1 flex flex-col items-center justify-center">
+                  <div class="text-2xl">🍝</div>
+                  <div class="mt-1 font-bold">크림 파스타 황금 레시피</div>
+                  ${s === 2 ? `<div class="mt-1.5 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[8.5px] font-bold text-white">✓ screenshot_02_14.png 저장 완료!</div>` : ''}
+                </div>
+                <div class="flex items-center justify-between border-t border-slate-700 pt-1 text-[8.5px]">
+                  <span>▶️ 02:14 / 08:30</span>
+                  <span class="rounded px-1.5 py-0.5 font-bold ${s >= 1 ? 'bg-sky-500 text-white' : 'bg-slate-700 text-sky-300'}">📷 Screenshot</span>
+                </div>
+              </div>`
+          },
+          'Turn Off the Lights': {
+            tabIcon: '▶️', tabTitle: '영화 예고편 - YouTube', url: 'youtube.com/watch?v=movie', extIcon: '💡', extBg: '#1E293B',
+            steps: ['① 밝은 흰 배경의 유튜브 페이지', '② 툴바 전구 아이콘 클릭', '③ 주변 전체 암전! 영화관처럼 몰입 감상'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 50, y: 50, click: false }, { x: 50, y: 50, click: false }],
+            render: (s) => `
+              <div class="relative h-full p-2.5 transition-colors duration-500 ${s >= 1 ? 'bg-slate-950' : 'bg-white'}">
+                <div class="mx-auto w-4/5 h-24 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-700 p-2 text-white flex flex-col items-center justify-center shadow-2xl">
+                  <div class="text-xl">🎬</div>
+                  <div class="text-[10px] font-bold">영화관 집중 모드 ${s >= 1 ? 'ON 🌙' : ''}</div>
+                </div>
+                <div class="mt-2 text-center text-[9px] ${s >= 1 ? 'text-slate-700' : 'text-slate-500'}">주변 배경과 댓글 영역</div>
+              </div>`
+          },
+          'Volume Master': {
+            tabIcon: '▶️', tabTitle: '소리가 작은 강의 - YouTube', url: 'youtube.com/watch?v=quiet', extIcon: '🔊', extBg: '#EF4444',
+            steps: ['① 소리가 너무 작게 녹음된 유튜브 영상', '② 툴바 Volume Master 슬라이더 450% 이동', '③ 오디오 파형 대폭 증폭! 선명하게 청취'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 84, y: 34, click: true }, { x: 40, y: 55, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-900 p-2.5 text-white text-[9.5px] flex flex-col justify-center items-center">
+                <div class="flex items-end gap-1 h-10">
+                  ${[3,5,4,6,5,3].map(h => `<div class="w-2 rounded-t bg-emerald-400 transition-all" style="height:${s === 2 ? h * 6 : h * 2}px"></div>`).join('')}
+                </div>
+                <div class="mt-2 font-bold ${s === 2 ? 'text-amber-300' : 'text-slate-400'}">🔊 현재 볼륨: ${s === 0 ? '100% (작음)' : s === 1 ? '280%' : '450% 증폭됨!'}</div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-slate-300 bg-white p-2 text-slate-800 shadow-xl">
+                    <div class="flex justify-between text-[9px] font-bold"><span>🔊 Volume Master</span><span class="text-red-600">${s === 2 ? '450%' : '280%'}</span></div>
+                    <div class="mt-1.5 h-1.5 w-full rounded-full bg-slate-200"><div class="h-full rounded-full bg-red-500" style="width:${s === 2 ? '78%' : '48%'}"></div></div>
+                  </div>` : ''}
+              </div>`
+          },
+          'GIPHY': {
+            tabIcon: '✉️', tabTitle: '메일 작성 - Gmail', url: 'mail.google.com/compose', extIcon: '🎉', extBg: '#8B5CF6',
+            steps: ['① 메일·채팅 작성 중 툴바 GIPHY 클릭', '② "축하" 검색 후 마음에 드는 움짤 클릭', '③ 작성 중인 메시지 창에 GIF 바로 삽입!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 78, y: 42, click: true }, { x: 35, y: 60, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="font-bold text-slate-700 border-b pb-1">To: 디자인팀 · 프로젝트 완료 축하!</div>
+                <div class="mt-2 text-slate-600">모두 정말 수고 많으셨어요!</div>
+                ${s === 2 ? `<div class="mt-1.5 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-100 to-pink-100 border border-purple-300 px-2.5 py-1 font-bold text-purple-700">🎉 축하해요! 🥳 <span class="text-[8px] bg-purple-600 text-white px-1 rounded">GIF</span></div>` : ''}
+                ${s === 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-36 rounded-lg border border-purple-300 bg-slate-900 p-1.5 text-white shadow-xl">
+                    <div class="rounded bg-slate-800 px-1.5 py-0.5 text-[8px]">축하</div>
+                    <div class="mt-1 grid grid-cols-2 gap-1 text-center text-[10px]"><div class="rounded bg-purple-600 p-1">🎉</div><div class="rounded bg-pink-600 p-1">👏</div></div>
+                  </div>` : ''}
+              </div>`
+          },
+          '네이버 동영상 플러그인': {
+            tabIcon: '🟢', tabTitle: '네이버 TV 생중계', url: 'tv.naver.com/v/2026', extIcon: '▶️', extBg: '#03C75A',
+            steps: ['① 네이버 블로그/TV 720p 기본 재생', '② 플러그인 연동 활성화 클릭', '③ 1080p 초고화질 끊김 없이 재생!'],
+            cursors: [{ x: 82, y: 78, click: true }, { x: 82, y: 78, click: true }, { x: 50, y: 45, click: false }],
+            render: (s) => `
+              <div class="flex h-full flex-col bg-slate-900 p-2 text-white text-[9.5px] justify-between">
+                <div class="flex justify-between items-center">
+                  <span class="font-bold text-[#03C75A]">NAVER TV</span>
+                  <span class="rounded px-1.5 py-0.5 text-[8px] font-extrabold ${s === 2 ? 'bg-[#03C75A] text-white' : 'bg-slate-700 text-slate-300'}">${s === 2 ? '1080p HD 고화질 ✓' : '720p 일반'}</span>
+                </div>
+                <div class="text-center text-lg">🎥 ${s === 2 ? '✨ 선명한 고화질 재생 중' : '버퍼링 중...'}</div>
+                <div class="h-1.5 w-full rounded bg-slate-700"><div class="h-full rounded bg-[#03C75A]" style="width:${s === 2 ? '68%' : '32%'}"></div></div>
+              </div>`
+          },
+          'URL 단축기': {
+            tabIcon: '🔗', tabTitle: '구글 설문지 공유', url: 'docs.google.com/forms/d/e/1FAIpQLSc9x...long', extIcon: '✂️', extBg: '#6366F1',
+            steps: ['① 주소창의 엄청 긴 URL 확인', '② 툴바 URL 단축기 아이콘 클릭', '③ 짧은 링크(bit.ly/3xK9) 생성 & 복사 ✓'],
+            cursors: [{ x: 50, y: 10, click: false }, { x: 89, y: 10, click: true }, { x: 80, y: 40, click: true }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-50 p-2.5 text-[10px]">
+                <div class="rounded bg-white p-2 border border-slate-200 text-[9px] text-slate-500 break-all">원본: https://docs.google.com/forms/d/e/1FAIpQLSc9xK29a8f...</div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-44 rounded-xl border border-indigo-300 bg-white p-2 shadow-xl">
+                    <div class="font-extrabold text-indigo-700 text-[9px]">✂️ URL 단축기</div>
+                    <div class="mt-1 flex items-center justify-between rounded bg-indigo-50 px-2 py-1 font-bold text-indigo-800">
+                      <span>bit.ly/3xK9</span>
+                      <span class="rounded bg-indigo-600 px-1.5 py-0.5 text-[8px] text-white">${s === 2 ? '복사됨 ✓' : '복사'}</span>
+                    </div>
+                  </div>` : ''}
+              </div>`
+          },
+          'QR Code Generator': {
+            tabIcon: '📱', tabTitle: '행사 안내 페이지', url: 'event.school.kr/2026', extIcon: '🏁', extBg: '#0F172A',
+            steps: ['① 공유할 웹페이지 열람 중', '② 툴바 QR Code 아이콘 클릭', '③ 현재 주소 QR코드 즉시 생성 & PNG 저장!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 78, y: 48, click: false }, { x: 78, y: 74, click: true }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="font-bold text-slate-800">2026 가을 축제 안내</div>
+                <div class="mt-1 text-slate-500">스마트폰으로 접속하세요!</div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-32 rounded-xl border border-slate-300 bg-white p-2 text-center shadow-xl">
+                    <div class="mx-auto grid h-14 w-14 grid-cols-4 gap-0.5 border-2 border-slate-900 p-1 bg-white">
+                      ${[1,1,0,1,1,0,1,0,0,1,1,1,1,0,1,1].map(b => `<div class="${b ? 'bg-slate-900' : 'bg-white'}"></div>`).join('')}
+                    </div>
+                    <div class="mt-1 rounded bg-slate-900 py-0.5 text-[8px] font-bold text-white">${s === 2 ? 'PNG 저장됨 ✓' : 'PNG 다운로드'}</div>
+                  </div>` : ''}
+              </div>`
+          },
+          '주이즈': {
+            tabIcon: '📎', tabTitle: '강의 자료 링크', url: 'drive.google.com/file/d/very-long-id', extIcon: '🔗', extBg: '#8B5CF6',
+            steps: ['① 긴 링크 페이지에서 툴바 주이즈 클릭', '② 깔끔한 단축 주소(joo.is/abc) 생성', '③ 원클릭 복사로 카톡·수업 공유 준비!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 78, y: 38, click: true }, { x: 45, y: 65, click: false }],
+            render: (s) => `
+              <div class="relative h-full bg-slate-50 p-2.5 text-[10px]">
+                <div class="font-bold text-slate-700">수업 자료 공유 링크</div>
+                ${s >= 1 ? `
+                  <div class="absolute right-2 top-1.5 z-30 w-44 rounded-xl border border-violet-300 bg-white p-2 shadow-xl">
+                    <div class="font-extrabold text-violet-700 text-[9px]">🔗 주이즈 (Joo.is)</div>
+                    <div class="mt-1 flex items-center justify-between rounded bg-violet-50 px-2 py-1 font-bold text-violet-900">
+                      <span>joo.is/abc</span>
+                      <span class="rounded bg-violet-600 px-1.5 py-0.5 text-[8px] text-white">${s === 2 ? '복사 완료 ✓' : '복사'}</span>
+                    </div>
+                  </div>` : ''}
+              </div>`
+          },
+          '이미지 배경 제거': {
+            tabIcon: '🖼️', tabTitle: '상품 사진 편집', url: 'photo.gallery/item.jpg', extIcon: '✂️', extBg: '#EC4899',
+            steps: ['① 배경이 복잡한 상품 이미지 화면', '② 툴바 클릭 후 AI 스캔 라인으로 피사체 인식', '③ 투명 체크무늬 누끼 완성 & PNG 저장!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 50, y: 50, click: false }, { x: 78, y: 78, click: true }],
+            render: (s) => `
+              <div class="relative flex h-full items-center justify-center p-2 ${s === 2 ? 'checker-bg' : 'bg-gradient-to-tr from-amber-200 via-rose-200 to-sky-200'}">
+                ${s === 1 ? `<div class="scan-line z-20"></div>` : ''}
+                <div class="text-4xl drop-shadow-md">👟</div>
+                ${s === 2 ? `<div class="absolute bottom-2 right-2 rounded-lg bg-pink-600 px-2 py-0.5 text-[8.5px] font-bold text-white shadow">✓ 투명 PNG 저장</div>` : ''}
+              </div>`
+          },
+          'Custom Scrollbars': {
+            tabIcon: '🎨', tabTitle: '내 블로그 꾸미기', url: 'myblog.tistory.com', extIcon: '🌈', extBg: '#F472B6',
+            steps: ['① 기본 회색 크롬 스크롤바 화면', '② 툴바 클릭 후 핑크 파스텔·슬림 스타일 선택', '③ 우측 스크롤바가 예쁜 파스텔로 실시간 변신!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 74, y: 36, click: true }, { x: 96, y: 50, click: false }],
+            render: (s) => `
+              <div class="relative flex h-full bg-white p-2.5 text-[10px]">
+                <div class="flex-1 space-y-1.5 pr-3">
+                  <div class="font-bold text-slate-800">감성 블로그 포스팅</div>
+                  <div class="h-2 w-full rounded bg-slate-100"></div>
+                  <div class="h-2 w-5/6 rounded bg-slate-100"></div>
+                </div>
+                <div class="w-3 rounded-full bg-slate-100 p-0.5 flex justify-center">
+                  <div class="w-full h-14 transition-all ${s === 2 ? 'rounded-full bg-gradient-to-b from-pink-400 to-purple-400' : 'bg-slate-400'}"></div>
+                </div>
+                ${s >= 1 ? `
+                  <div class="absolute right-6 top-1.5 z-30 w-36 rounded-xl border border-pink-300 bg-white p-1.5 shadow-lg text-[9px]">
+                    <div class="font-bold text-pink-600">🌈 Scrollbar 테마</div>
+                    <div class="mt-1 flex gap-1"><span class="h-4 w-4 rounded-full bg-pink-400 ring-2 ring-pink-600"></span><span class="h-4 w-4 rounded-full bg-sky-300"></span><span class="h-4 w-4 rounded-full bg-emerald-300"></span></div>
+                  </div>` : ''}
+              </div>`
+          },
+          'Chrome Remote Desktop': {
+            tabIcon: '🖥️', tabTitle: 'Chrome 원격 데스크톱', url: 'remotedesktop.google.com/access', extIcon: '🖥️', extBg: '#2563EB',
+            steps: ['① 원격 데스크톱에서 "내 사무실 PC" 클릭', '② 보안 PIN 번호 입력 후 연결', '③ 크롬 탭 안에서 사무실 PC 원격 제어!'],
+            cursors: [{ x: 40, y: 45, click: true }, { x: 50, y: 55, click: true }, { x: 60, y: 50, click: false }],
+            render: (s) => `
+              <div class="h-full bg-slate-100 p-2 text-[10px]">
+                ${s === 0 ? `<div class="rounded-xl bg-white p-2.5 border border-slate-200 flex items-center justify-between"><span class="font-bold text-slate-800">🖥️ 내 사무실 PC</span><span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[8px] font-bold text-emerald-700">온라인</span></div>`
+                : s === 1 ? `<div class="mx-auto mt-3 w-44 rounded-xl bg-white p-2.5 border border-blue-200 text-center shadow"><div class="font-bold text-blue-700">PIN 입력</div><div class="mt-1 rounded bg-slate-100 py-1 tracking-widest font-bold">••••••</div></div>`
+                : `<div class="h-full rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 p-2 text-white flex flex-col justify-between"><div class="flex gap-2 text-base"><span>📁</span><span>📊</span><span>📝</span></div><div class="rounded bg-black/30 px-2 py-0.5 text-[8px] flex justify-between"><span>🪟 원격 PC 연결됨</span><span>오후 10:39</span></div></div>`}
+              </div>`
+          },
+          'Microsoft Bing Search 엔진': {
+            tabIcon: '🌐', tabTitle: 'Bing AI 검색', url: 'bing.com/search?q=제주도+날씨', extIcon: '🅱️', extBg: '#0284C7',
+            steps: ['① 크롬 주소창에 검색어 입력 후 Enter', '② Bing 검색 결과 페이지 즉시 오픈', '③ 우측 AI Copilot 핵심 요약 카드 함께 확인'],
+            cursors: [{ x: 45, y: 10, click: true }, { x: 35, y: 48, click: false }, { x: 76, y: 50, click: false }],
+            render: (s) => `
+              <div class="flex h-full gap-2 bg-white p-2 text-[9px]">
+                <div class="flex-1 space-y-1.5">
+                  <div class="rounded-full border border-sky-300 px-2 py-0.5 font-bold text-sky-700">제주도 주말 날씨</div>
+                  <div class="font-bold text-blue-700">기상청 제주도 주간 예보</div>
+                  <div class="text-slate-500">이번 주말 맑고 포근한 날씨가 예상됩니다...</div>
+                </div>
+                ${s >= 1 ? `<div class="w-36 rounded-xl border border-sky-200 bg-sky-50 p-1.5"><div class="font-extrabold text-sky-700">✨ Copilot 요약</div><div class="mt-1 text-[8px] text-slate-700">토요일 맑음(18°C), 일요일 구름 조금. 야외 활동하기 좋아요!</div></div>` : ''}
+              </div>`
+          },
+          'Google Arts & Culture': {
+            tabIcon: '🎨', tabTitle: '새 탭', url: 'chrome://newtab', extIcon: '🏛️', extBg: '#D97706',
+            steps: ['① 크롬 상단 "+" 새 탭 버튼 클릭', '② 하얀 빈 화면 대신 세계 명화 전시!', '③ 우측 하단에서 작가와 작품 설명 감상'],
+            cursors: [{ x: 52, y: 6, click: true }, { x: 50, y: 50, click: false }, { x: 75, y: 78, click: false }],
+            render: (s) => `
+              <div class="relative h-full p-2.5 flex flex-col justify-between transition-all ${s >= 1 ? 'bg-gradient-to-br from-[#1E3A8A] via-[#3B82F6] to-[#F59E0B] text-white' : 'bg-white text-slate-400'}">
+                ${s === 0 ? `<div class="m-auto font-bold">새 탭 (+) 클릭</div>` : `
+                  <div class="text-2xl opacity-90">🌙 ✨ 🌌</div>
+                  <div class="self-end rounded-lg bg-black/45 px-2.5 py-1 text-right backdrop-blur-sm">
+                    <div class="text-[9.5px] font-bold">별이 빛나는 밤 (1889)</div>
+                    <div class="text-[8px] text-amber-200">빈센트 반 고흐 · MoMA 소장</div>
+                  </div>`}
+              </div>`
+          },
+          '드래그프리': {
+            tabIcon: '📝', tabTitle: '레시피 블로그', url: 'blog.naver.com/secret', extIcon: '🔓', extBg: '#10B981',
+            steps: ['① "복사/우클릭 금지" 경고가 뜨는 블로그', '② 툴바 드래그프리 아이콘 클릭 (ON)', '③ 텍스트 자유롭게 드래그 & 우클릭 복사 성공!'],
+            cursors: [{ x: 89, y: 10, click: true }, { x: 45, y: 45, click: true }, { x: 64, y: 60, click: true }],
+            render: (s) => `
+              <div class="relative h-full bg-white p-2.5 text-[10px]">
+                <div class="font-bold text-slate-800">황금 비율 양념장 레시피</div>
+                <p class="mt-1.5 text-slate-700">
+                  <span class="${s === 2 ? 'bg-sky-200 font-semibold' : ''}">간장 3큰술, 설탕 1큰술, 다진마늘 1큰술</span>
+                </p>
+                ${s === 0 ? `<div class="mt-2 inline-block rounded bg-rose-100 border border-rose-300 px-2 py-0.5 text-[8.5px] font-bold text-rose-700">🚫 마우스 우클릭/복사가 금지된 글입니다</div>` : ''}
+                ${s === 2 ? `<div class="absolute left-1/2 top-1/2 z-30 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[9px] font-bold text-emerald-700 shadow-lg">📋 복사(C) ✓</div>` : ''}
+              </div>`
+          }
+        };
+
+        function getScenario(item) {
+          const key = item.scenarioKey || item.name;
+          if (DEMO_SCENARIOS[key]) return DEMO_SCENARIOS[key];
+          const safeName = escapeHtml(item.name);
+          const safeDesc = escapeHtml(item.desc || '클릭하여 바로 활용해 보세요.');
+
+          if (item.isDownload) {
+            return {
+              tabIcon: '📦', tabTitle: `${item.name} 다운로드`, url: item.url || 'download.local/setup.zip', extIcon: '⬇️', extBg: '#0EA5E9',
+              steps: ['① 파일 다운로드 버튼 클릭', '② 압축 해제 및 파일 확인', '③ 프로그램 실행 완료!'],
+              cursors: [{ x: 50, y: 60, click: true }, { x: 88, y: 10, click: false }, { x: 50, y: 52, click: false }],
+              render: (s) => `
+                <div class="relative flex h-full flex-col items-center justify-center bg-sky-50/70 p-3 text-center text-[10px]">
+                  <div class="rounded-xl border border-sky-200 bg-white p-3 shadow-sm w-56">
+                    <div class="text-xl">${s === 2 ? '✅' : '📦'}</div>
+                    <div class="mt-1 font-extrabold text-slate-800 truncate">${safeName}</div>
+                    <div class="mt-1 text-[8.5px] text-slate-500">${s === 0 ? safeDesc : s === 1 ? '압축 해제 및 실행 준비 중...' : '프로그램 실행 완료!'}</div>
+                    ${s === 1 ? `<div class="mt-1.5 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden"><div class="h-full w-4/5 bg-sky-500"></div></div>` : ''}
+                    ${s === 0 ? `<div class="mt-2 inline-block rounded-lg bg-sky-600 px-2.5 py-1 text-[9px] font-bold text-white">파일 다운로드</div>` : ''}
+                  </div>
+                </div>`
+            };
+          }
+
+          // 사용자가 직접 추가한 일반 확장 프로그램·웹 도구용 기본 3단계 시뮬레이터
+          return {
+            tabIcon: '✨', tabTitle: item.name, url: item.url || 'chromewebstore.google.com', extIcon: '🧩', extBg: '#6366F1',
+            steps: ['① 크롬 툴바에 도구 고정 확인', '② 아이콘 클릭으로 기능 바로 실행', '③ 작업 효율 UP! 활용 완료'],
+            cursors: [{ x: 89, y: 10, click: false }, { x: 89, y: 10, click: true }, { x: 50, y: 52, click: false }],
+            render: (s) => `
+              <div class="relative flex h-full flex-col items-center justify-center bg-slate-50 p-3 text-center text-[10px]">
+                <div class="w-56 rounded-xl border border-indigo-200 bg-white p-3 shadow-sm">
+                  <div class="text-xl">${s === 2 ? '✅' : '🧩'}</div>
+                  <div class="mt-1 truncate font-extrabold text-slate-800">${safeName}</div>
+                  <div class="mt-1 text-[8.5px] leading-snug text-slate-500">${safeDesc}</div>
+                  ${s >= 1 ? `<div class="mt-2 inline-block rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[8.5px] font-bold text-indigo-700">${s === 1 ? '실행 중...' : '✓ 바로 활용 준비 완료!'}</div>` : ''}
+                </div>
+              </div>`
+          };
+        }
+
+        // =========================================================================
+        // 4. 전역 상태 & DOM 요소 참조
+        // =========================================================================
+        const state = {
+          viewMode: 'overview',      // 'overview' | 'demo'
+          selectedCatId: null,       // 좌측 카테고리 클릭 필터
+          searchQuery: '',
+          editMode: false,
+          isGlobalPlaying: true,
+          dragState: null,
+          editingTarget: null,
+          pendingFile: null,
+          editingCatId: null,
+          selectedPaletteIdx: 0,
+          modalExt: null,
+          modalCat: null,
+          modalStep: 0,
+          modalPlaying: true,
+          modalSpeed: 1,
+          modalTimer: null
+        };
+
+        const overviewTableEl = document.getElementById('overview-table');
+        const demoTableEl = document.getElementById('demo-table');
+        const emptyStateEl = document.getElementById('empty-state');
+        const resetSearchBtn = document.getElementById('reset-search-btn');
+        const activeCatPill = document.getElementById('active-cat-pill');
+        const activeCatLabel = document.getElementById('active-cat-label');
+        const tabOverviewBtn = document.getElementById('tab-overview');
+        const tabDemoBtn = document.getElementById('tab-demo');
+        const togglePlayBtn = document.getElementById('toggle-play-btn');
+        const toggleEditBtn = document.getElementById('toggle-edit-btn');
+        const editBannerEl = document.getElementById('edit-mode-banner');
+        const exitEditBtn = document.getElementById('exit-edit-btn');
+        const tooltipEl = document.getElementById('floating-tooltip');
+        const toastEl = document.getElementById('toast');
+        const toastMsgEl = document.getElementById('toast-msg');
+
+        let toastTimer = null;
+        let visibleDemoCards = new Set();
+        let cardStepMap = new Map();
+        let globalDemoInterval = null;
+        let demoObserver = null;
+
+        // =========================================================================
+        // 5. 공통 유틸리티 (이스케이프 · 하이라이트 · 토스트 · 복사 · 필터)
+        // =========================================================================
+        function escapeHtml(str) {
+          return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function highlightText(text, q) {
+          const safe = escapeHtml(text);
+          if (!q) return safe;
+          const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return safe.replace(new RegExp(`(${escQ})`, 'gi'), '<mark class="search-mark">$1</mark>');
+        }
+
+        function showToast(msg) {
+          toastMsgEl.textContent = msg;
+          toastEl.classList.remove('opacity-0', 'translate-y-4');
+          toastEl.classList.add('opacity-100', 'translate-y-0');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toastEl.classList.remove('opacity-100', 'translate-y-0');
+            toastEl.classList.add('opacity-0', 'translate-y-4');
+          }, 2000);
+        }
+
+        function copyText(text) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast(`"${text}" 이름이 복사되었어요!`);
+          } catch (e) {
+            showToast('복사에 실패했어요.');
+          }
+        }
+
+        function getFilteredCategories() {
+          const q = state.searchQuery.trim().toLowerCase();
+          let list = CATEGORIES;
+          if (state.selectedCatId) {
+            list = list.filter(c => c.id === state.selectedCatId);
+          }
+          if (!q) return list;
+          return list.map(cat => {
+            const catMatch = (cat.title || '').toLowerCase().includes(q);
+            const items = catMatch
+              ? cat.items
+              : cat.items.filter(it =>
+                  (it.name || '').toLowerCase().includes(q) ||
+                  (it.desc || '').toLowerCase().includes(q)
+                );
+            return { ...cat, items };
+          }).filter(cat => cat.items.length > 0);
+        }
+
+        function toggleCategoryFilter(catId) {
+          state.selectedCatId = (state.selectedCatId === catId) ? null : catId;
+          if (state.selectedCatId) {
+            const c = CATEGORIES.find(x => x.id === state.selectedCatId);
+            if (c) {
+              activeCatLabel.textContent = `${c.emoji} ${c.title}`;
+              activeCatPill.classList.remove('hidden');
+              activeCatPill.classList.add('inline-flex');
+            } else {
+              state.selectedCatId = null;
+              activeCatPill.classList.add('hidden');
+              activeCatPill.classList.remove('inline-flex');
+            }
+          } else {
+            activeCatPill.classList.add('hidden');
+            activeCatPill.classList.remove('inline-flex');
+          }
+          renderCurrentView();
+        }
+
+        // =========================================================================
+        // 6. 리얼 크롬 브라우저 3단계 시뮬레이터 렌더러
+        // =========================================================================
+        function renderChromeSimulatorHTML(extName, step) {
+          const found = findItemByName(extName);
+          const itemObj = found ? found.item : { name: extName, desc: '' };
+          const d = getScenario(itemObj);
+          if (!d) return '';
+          const cur = d.cursors[step] || d.cursors[0];
+          const gaugePct = ((step + 1) / 3) * 100;
+
+          return `
+            <div class="chrome-frame ${!state.isGlobalPlaying && !state.modalExt ? 'sim-paused' : ''}">
+              <div class="chrome-tabbar">
+                <div class="flex items-center gap-1 pb-1.5">
+                  <span class="h-2 w-2 rounded-full bg-[#FF5F56]"></span>
+                  <span class="h-2 w-2 rounded-full bg-[#FFBD2E]"></span>
+                  <span class="h-2 w-2 rounded-full bg-[#27C93F]"></span>
+                </div>
+                <div class="flex items-center gap-1 rounded-t-md bg-white px-2 py-0.5 text-[9.5px] font-bold text-slate-700 shadow-sm max-w-[64%] truncate">
+                  <span>${d.tabIcon}</span>
+                  <span class="truncate">${escapeHtml(d.tabTitle)}</span>
+                  <span class="ml-1 text-[8px] text-slate-400">×</span>
+                </div>
+                <span class="pb-1 text-[10px] font-bold text-slate-500">+</span>
+              </div>
+
+              <div class="chrome-addrbar">
+                <div class="flex items-center gap-1 text-[9px] text-slate-400 font-bold">
+                  <span>↻</span>
+                </div>
+                <div class="flex flex-1 items-center gap-1 rounded-full bg-[#F1F3F4] px-2 py-0.5 text-[9px] text-slate-600 truncate">
+                  <span class="text-[8px]">🔒</span>
+                  <span class="truncate">${escapeHtml(d.url)}</span>
+                </div>
+                <div class="flex items-center gap-1 pl-1 border-l border-slate-200">
+                  <span class="relative flex h-5 w-5 items-center justify-center rounded-md text-[10px] text-white shadow-sm ${step === 1 ? 'ring-2 ring-red-400 scale-110' : ''}" style="background:${d.extBg}">
+                    ${d.extIcon}
+                  </span>
+                  <span class="text-[9px] text-slate-400">⋮</span>
+                </div>
+              </div>
+
+              <div class="chrome-viewport">
+                ${d.render(step)}
+                ${cur.click ? `<div class="sim-ripple" style="left:${cur.x}%; top:${cur.y}%;"></div>` : ''}
+                <div class="sim-cursor" style="left:${cur.x}%; top:${cur.y}%;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 2L20 12L12.5 14L9.5 21.5L4 2Z" fill="#1E293B" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3단계 인디케이터 스트립 + 진행 바 -->
+            <div class="mt-2 rounded-xl bg-[#FAF4EC] px-2.5 py-1.5 border border-[#EADFD5]">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1 shrink-0">
+                  ${[0,1,2].map(i => `<span class="flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-extrabold ${i === step ? 'bg-cocoa text-butter' : 'bg-white text-cocoa-light border border-[#DFD3C7]'}">${i + 1}</span>`).join('')}
+                </div>
+                <span class="flex-1 truncate text-[11px] font-bold text-cocoa">${escapeHtml(d.steps[step])}</span>
+              </div>
+              <div class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#E8DDD1]">
+                <div class="step-gauge-fill h-full rounded-full bg-[#D97706]" style="width:${gaugePct}%"></div>
+              </div>
+            </div>
+          `;
+        }
+
+        function bindSingleLineEditable(el, onSave) {
+          if (!el) return;
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+          el.classList.add('editable-text');
+          el.addEventListener('mousedown', (e) => e.stopPropagation());
+          el.addEventListener('click', (e) => e.stopPropagation());
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              el.blur();
+            }
+          });
+          el.addEventListener('input', () => {
+            onSave(el.textContent);
+          });
+          el.addEventListener('blur', () => {
+            const clean = el.textContent.trim();
+            onSave(clean);
+            saveData();
+          });
+        }
+
+        function bindMultiLineEditable(el, onSave) {
+          if (!el) return;
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+          el.classList.add('editable-text');
+          el.addEventListener('mousedown', (e) => e.stopPropagation());
+          el.addEventListener('click', (e) => e.stopPropagation());
+          el.addEventListener('input', () => {
+            onSave(el.textContent);
+          });
+          el.addEventListener('blur', () => {
+            onSave(el.textContent.trim());
+            saveData();
+          });
+        }
+
+        // 헤더 인라인 렌더링 & 편집 바인딩
+        function renderHeader() {
+          const emojiEl = document.getElementById('header-emoji');
+          const titleEl = document.getElementById('header-title');
+          if (!emojiEl || !titleEl) return;
+
+          // 기존 리스너 중첩 방지를 위해 노드 교체
+          const newEmoji = emojiEl.cloneNode(false);
+          newEmoji.textContent = APP_HEADER.emoji || '📒';
+          emojiEl.replaceWith(newEmoji);
+
+          const newTitle = titleEl.cloneNode(false);
+          newTitle.textContent = APP_HEADER.title || DEFAULT_HEADER.title;
+          titleEl.replaceWith(newTitle);
+
+          if (state.editMode) {
+            bindSingleLineEditable(newEmoji, (val) => { APP_HEADER.emoji = val || '📒'; });
+            bindSingleLineEditable(newTitle, (val) => { APP_HEADER.title = val || DEFAULT_HEADER.title; });
+          } else {
+            newEmoji.removeAttribute('contenteditable');
+            newTitle.removeAttribute('contenteditable');
+            newEmoji.classList.remove('editable-text');
+            newTitle.classList.remove('editable-text');
+          }
+        }
+
+        // 하단 크롬 200% 핵심 요약 가이드 렌더링 & 전체 인라인 편집 바인딩
+        function renderGuideSection() {
+          const titleEl = document.getElementById('guide-title');
+          const subEl = document.getElementById('guide-subtitle');
+          const gridEl = document.getElementById('guide-cards-grid');
+          const toggleBtn = document.getElementById('toggle-guide-btn');
+          if (!titleEl || !subEl || !gridEl) return;
+
+          const newTitle = titleEl.cloneNode(false);
+          newTitle.textContent = APP_GUIDE.title;
+          titleEl.replaceWith(newTitle);
+
+          const newSub = subEl.cloneNode(false);
+          newSub.textContent = APP_GUIDE.subtitle;
+          subEl.replaceWith(newSub);
+
+          if (state.editMode) {
+            bindSingleLineEditable(newTitle, (val) => { APP_GUIDE.title = val || DEFAULT_GUIDE.title; });
+            bindSingleLineEditable(newSub, (val) => { APP_GUIDE.subtitle = val; });
+          } else {
+            newTitle.removeAttribute('contenteditable');
+            newSub.removeAttribute('contenteditable');
+            newTitle.classList.remove('editable-text');
+            newSub.classList.remove('editable-text');
+          }
+
+          gridEl.classList.toggle('hidden', Boolean(APP_GUIDE.collapsed));
+          if (toggleBtn) toggleBtn.textContent = APP_GUIDE.collapsed ? '펼치기 ▼' : '접기 ▲';
+
+          const renderBulletsHtml = (cardIdx, listKey, list, dotColor) => (list || []).map((b, bIdx) => `
+            <li class="group flex items-start gap-1.5">
+              <span class="mt-0.5 shrink-0 text-[10px]" style="color:${dotColor}">●</span>
+              <div class="flex-1">
+                <strong data-g-card="${cardIdx}" data-g-list="${listKey}" data-g-bidx="${bIdx}" data-g-field="label" class="font-extrabold">${escapeHtml(b.label)}</strong>
+                <span data-g-card="${cardIdx}" data-g-list="${listKey}" data-g-bidx="${bIdx}" data-g-field="body">${escapeHtml(b.body)}</span>
+              </div>
+              ${state.editMode ? `<span class="ml-auto flex shrink-0 items-center gap-0.5">
+                ${bIdx > 0 ? `<button type="button" data-g-move="up" data-g-move-card="${cardIdx}" data-g-move-list="${listKey}" data-g-move-idx="${bIdx}" class="g-move-btn" title="위로 이동">▲</button>` : ''}
+                ${bIdx < list.length - 1 ? `<button type="button" data-g-move="down" data-g-move-card="${cardIdx}" data-g-move-list="${listKey}" data-g-move-idx="${bIdx}" class="g-move-btn" title="아래로 이동">▼</button>` : ''}
+                ${state.editMode ? `<button type="button" data-g-del-card="${cardIdx}" data-g-del-list="${listKey}" data-g-del-idx="${bIdx}" class="flex h-4 w-4 items-center justify-center rounded-full bg-rose-100 text-[9px] font-extrabold text-rose-700 hover:bg-rose-500 hover:text-white" title="항목 삭제">✕</button>` : ''}
+              </span>` : ''}
+            </li>
+          `).join('');
+
+          gridEl.innerHTML = APP_GUIDE.cards.map((card, cIdx) => {
+            const compareHtml = card.compareBox ? `
+              <div class="rounded-xl border border-[#E6DBD0] bg-[#FAF6F0] p-2">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div class="rounded-lg border border-[#D8CEEA] bg-[#F6F2FF] p-1.5 text-[10.5px] leading-tight">
+                    <div data-g-cmp-card="${cIdx}" data-g-cmp-field="leftTitle" class="font-extrabold text-[#4C1D95]">${escapeHtml(card.compareBox.leftTitle)}</div>
+                    <p data-g-cmp-card="${cIdx}" data-g-cmp-field="leftBody" class="mt-0.5 text-cocoa-light">${escapeHtml(card.compareBox.leftBody)}</p>
+                  </div>
+                  <div class="rounded-lg border border-[#C6E2FA] bg-[#EEF7FF] p-1.5 text-[10.5px] leading-tight">
+                    <div data-g-cmp-card="${cIdx}" data-g-cmp-field="rightTitle" class="font-extrabold text-[#1E40AF]">${escapeHtml(card.compareBox.rightTitle)}</div>
+                    <p data-g-cmp-card="${cIdx}" data-g-cmp-field="rightBody" class="mt-0.5 text-cocoa-light">${escapeHtml(card.compareBox.rightBody)}</p>
+                  </div>
+                </div>
+                <p data-g-cmp-card="${cIdx}" data-g-cmp-field="notice" class="mt-1 text-[10px] font-bold text-[#9C6644]">${escapeHtml(card.compareBox.notice)}</p>
+              </div>
+            ` : '';
+
+            return `
+              <article class="guide-card">
+                <div class="g-zoom-header flex items-center justify-between gap-2 border-b-[1.5px] border-[#EADFD5] px-3.5 py-2" data-g-zoom="${cIdx}" title="제목을 클릭하면 크게 볼 수 있어요" style="background-color:${card.headerBg};">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span data-g-head-card="${cIdx}" data-g-head-field="num" class="flex h-5 min-w-[24px] items-center justify-center rounded-md border border-cocoa bg-white px-1 text-[10.5px] font-extrabold text-cocoa shadow-[1px_1px_0px_#3B302A]">${escapeHtml(card.num)}</span>
+                    <span data-g-head-card="${cIdx}" data-g-head-field="emoji" class="text-sm leading-none">${escapeHtml(card.emoji)}</span>
+                    <h2 data-g-head-card="${cIdx}" data-g-head-field="title" class="text-[13px] font-extrabold text-cocoa">${escapeHtml(card.title)}</h2>
+                  </div>
+                  ${state.editMode ? `<button type="button" data-g-add-bullet="${cIdx}" class="shrink-0 rounded-lg border border-cocoa/40 bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-cocoa hover:bg-butter">+ 항목</button>` : '<span class="g-zoom-hint">🔍 크게</span>'}
+                </div>
+                <div class="flex flex-1 flex-col gap-2 px-3.5 py-2.5 text-[11.5px] leading-snug text-cocoa">
+                  <ul class="space-y-1.5">${renderBulletsHtml(cIdx, 'bullets', card.bullets, card.dotColor)}</ul>
+                  ${compareHtml}
+                  ${card.bottomBullets ? `<ul class="space-y-1.5">${renderBulletsHtml(cIdx, 'bottomBullets', card.bottomBullets, card.dotColor)}</ul>` : ''}
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          if (state.editMode) {
+            gridEl.querySelectorAll('[data-g-head-card]').forEach(el => {
+              const cIdx = Number(el.getAttribute('data-g-head-card'));
+              const field = el.getAttribute('data-g-head-field');
+              bindSingleLineEditable(el, (val) => { APP_GUIDE.cards[cIdx][field] = val; });
+            });
+            gridEl.querySelectorAll('[data-g-card]').forEach(el => {
+              const cIdx = Number(el.getAttribute('data-g-card'));
+              const listKey = el.getAttribute('data-g-list');
+              const bIdx = Number(el.getAttribute('data-g-bidx'));
+              const field = el.getAttribute('data-g-field');
+              bindMultiLineEditable(el, (val) => { APP_GUIDE.cards[cIdx][listKey][bIdx][field] = val; });
+            });
+            gridEl.querySelectorAll('[data-g-cmp-card]').forEach(el => {
+              const cIdx = Number(el.getAttribute('data-g-cmp-card'));
+              const field = el.getAttribute('data-g-cmp-field');
+              bindMultiLineEditable(el, (val) => { APP_GUIDE.cards[cIdx].compareBox[field] = val; });
+            });
+            gridEl.querySelectorAll('[data-g-add-bullet]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const cIdx = Number(btn.getAttribute('data-g-add-bullet'));
+                const card = APP_GUIDE.cards[cIdx];
+                const targetList = card.bottomBullets ? card.bottomBullets : card.bullets;
+                targetList.push({ label: '새 팁:', body: '여기를 클릭해 내용을 입력해 주세요.' });
+                saveData();
+                renderGuideSection();
+              });
+            });
+            gridEl.querySelectorAll('[data-g-del-card]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const cIdx = Number(btn.getAttribute('data-g-del-card'));
+                const listKey = btn.getAttribute('data-g-del-list');
+                const bIdx = Number(btn.getAttribute('data-g-del-idx'));
+                APP_GUIDE.cards[cIdx][listKey].splice(bIdx, 1);
+                saveData();
+                renderGuideSection();
+              });
+            });
+          }
+        }
+
+        // =========================================================================
+        // 가이드 카드 제목 클릭 → 크게 보기 모달
+        // =========================================================================
+        const gzModal = document.getElementById('guide-zoom-modal');
+        function gzBulletHtml(b, dotColor) {
+          return `
+            <div class="gz-bullet">
+              <span class="gz-dot" style="color:${dotColor}">●</span>
+              <div class="flex-1"><strong class="font-extrabold">${escapeHtml(b.label)}</strong> ${escapeHtml(b.body).replace(/\s{2,}/g, '<br>')}</div>
+            </div>
+          `;
+        }
+        function openGuideZoom(cIdx) {
+          const card = APP_GUIDE.cards[cIdx];
+          if (!card || !gzModal) return;
+          document.getElementById('gz-num').textContent = card.num;
+          document.getElementById('gz-emoji').textContent = card.emoji;
+          document.getElementById('gz-title').textContent = card.title;
+          document.getElementById('gz-header').style.backgroundColor = card.headerBg;
+          const parts = [];
+          (card.bullets || []).forEach(b => { parts.push(gzBulletHtml(b, card.dotColor)); });
+          if (card.compareBox) {
+            const cb = card.compareBox;
+            parts.push(`
+              <div class="mt-4 rounded-2xl border-2 border-[#E6DBD0] bg-[#FAF6F0] p-4">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div class="rounded-xl border-2 border-[#D8CEEA] bg-[#F6F2FF] p-3">
+                    <div class="text-lg font-extrabold text-[#4C1D95]">${escapeHtml(cb.leftTitle)}</div>
+                    <p class="mt-1 leading-relaxed text-cocoa-light">${escapeHtml(cb.leftBody)}</p>
+                  </div>
+                  <div class="rounded-xl border-2 border-[#C6E2FA] bg-[#EEF7FF] p-3">
+                    <div class="text-lg font-extrabold text-[#1E40AF]">${escapeHtml(cb.rightTitle)}</div>
+                    <p class="mt-1 leading-relaxed text-cocoa-light">${escapeHtml(cb.rightBody)}</p>
+                  </div>
+                </div>
+                <p class="mt-3 text-[15px] font-bold text-[#9C6644]">${escapeHtml(cb.notice)}</p>
+              </div>
+            `);
+          }
+          if (card.bottomBullets && card.bottomBullets.length) {
+            parts.push('<div class="mt-4 space-y-3">');
+            card.bottomBullets.forEach(b => { parts.push(gzBulletHtml(b, card.dotColor)); });
+            parts.push('</div>');
+          }
+          document.getElementById('gz-body').innerHTML = parts.join('');
+          gzModal.classList.add('open');
+          document.body.classList.add('gz-lock');
+        }
+        function closeGuideZoom() {
+          if (!gzModal) return;
+          gzModal.classList.remove('open');
+          document.body.classList.remove('gz-lock');
+        }
+        document.addEventListener('click', (e) => {
+          if (gzModal && gzModal.classList.contains('open')) {
+            if (e.target.closest('#gz-close-btn') || e.target === gzModal) { closeGuideZoom(); return; }
+          }
+          const hdr = e.target.closest('[data-g-zoom]');
+          if (hdr && !state.editMode) openGuideZoom(Number(hdr.getAttribute('data-g-zoom')));
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && gzModal && gzModal.classList.contains('open')) closeGuideZoom();
+        });
+
+        // 가이드 항목 위/아래 이동
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-g-move]');
+          if (!btn || !state.editMode) return;
+          const cIdx = Number(btn.getAttribute('data-g-move-card'));
+          const listKey = btn.getAttribute('data-g-move-list');
+          const bIdx = Number(btn.getAttribute('data-g-move-idx'));
+          const dir = btn.getAttribute('data-g-move');
+          const list = APP_GUIDE.cards[cIdx][listKey];
+          if (!list || !list[bIdx]) return;
+          const j = dir === 'up' ? bIdx - 1 : bIdx + 1;
+          if (j < 0 || j >= list.length) return;
+          const tmp = list[bIdx]; list[bIdx] = list[j]; list[j] = tmp;
+          saveData();
+          renderGuideSection();
+        });
+
+        // =========================================================================
+        // 숨겨진 편집 모드 진입: 📒 5회 클릭 → 비밀번호 확인
+        // =========================================================================
+        const pwModal = document.getElementById('pw-modal');
+        const pwInput = document.getElementById('pw-input');
+        const pwError = document.getElementById('pw-error');
+        let emojiClicks = 0;
+        let emojiTimer = null;
+        const EDIT_PASSWORD = '1234';
+        document.addEventListener('click', (e) => {
+          if (e.target.closest && e.target.closest('#header-emoji')) {
+            emojiClicks++;
+            clearTimeout(emojiTimer);
+            emojiTimer = setTimeout(() => { emojiClicks = 0; }, 1500);
+            if (emojiClicks >= 5) {
+              emojiClicks = 0;
+              if (pwModal) {
+                pwInput.value = '';
+                pwError.classList.add('hidden');
+                pwModal.classList.add('open');
+                setTimeout(() => pwInput.focus(), 50);
+              }
+            }
+            return;
+          }
+          if (pwModal && pwModal.classList.contains('open')) {
+            if (e.target.closest('#pw-cancel') || e.target === pwModal) {
+              pwModal.classList.remove('open');
+            } else if (e.target.closest('#pw-ok')) {
+              if (pwInput.value === EDIT_PASSWORD) {
+                pwModal.classList.remove('open');
+                const t = document.getElementById('toggle-edit-btn');
+                if (t) t.click();
+              } else {
+                pwError.classList.remove('hidden');
+                pwInput.select();
+              }
+            }
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (!pwModal || !pwModal.classList.contains('open')) return;
+          if (e.key === 'Escape') pwModal.classList.remove('open');
+          if (e.key === 'Enter') { const ok = document.getElementById('pw-ok'); if (ok) ok.click(); }
+        });
+
+        // =========================================================================
+        // 7. [👀 한눈에] 통합 2열 표 렌더링 + 인라인 글자 편집 + 핸들 전용 드래그
+        // =========================================================================
+        function renderOverview() {
+          const cats = getFilteredCategories();
+          if (cats.length === 0) {
+            overviewTableEl.classList.add('hidden');
+            emptyStateEl.classList.remove('hidden');
+            return;
+          }
+          emptyStateEl.classList.add('hidden');
+          overviewTableEl.classList.remove('hidden');
+
+          const q = state.searchQuery.trim();
+
+          overviewTableEl.innerHTML = cats.map(cat => {
+            const pillsHtml = cat.items.map((item, idx) => {
+              const info = getExtensionUrl(item);
+              return `
+                <div
+                  class="ext-pill"
+                  style="--pill-border:${cat.pillBorder}; --pill-hover:${cat.pillHover};"
+                  draggable="false"
+                  data-ext-name="${escapeHtml(item.name)}"
+                  data-ext-desc="${escapeHtml(item.desc || '')}"
+                  data-cat-id="${cat.id}"
+                  data-item-idx="${idx}"
+                  data-is-direct="${info.isDirect}"
+                  data-is-download="${info.isDownload}"
+                  data-url="${escapeHtml(info.url)}"
+                >
+                  ${state.editMode ? '<span class="drag-handle" data-pill-handle title="끌어서 이동">⋮⋮</span>' : ''}
+                  ${info.isDownload ? '<span class="rounded bg-sky-100 px-1 py-0.5 text-[9.5px] font-extrabold text-sky-700">파일</span>' : ''}
+                  <span data-inline-pill-name="${cat.id}" data-inline-pill-idx="${idx}">${state.editMode ? escapeHtml(item.name) : highlightText(item.name, q)}</span>
+                  ${state.editMode
+                    ? `<button type="button" class="pill-gear-btn ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#F4ECE4] text-[10px] text-cocoa hover:bg-butter" data-gear-cat="${cat.id}" data-gear-idx="${idx}" title="설명·링크·EXE 설정">⚙</button>
+                       <button type="button" class="pill-del-btn flex h-4 w-4 items-center justify-center rounded-full bg-rose-100 text-[9px] font-extrabold text-rose-700 hover:bg-rose-500 hover:text-white" data-del-cat="${cat.id}" data-del-idx="${idx}" title="삭제">✕</button>`
+                    : `<button type="button" class="pill-play-btn" data-preview-ext="${escapeHtml(item.name)}" data-preview-cat="${cat.id}" title="사용법 미리보기" aria-label="${escapeHtml(item.name)} 사용법 미리보기">▶</button>`
+                  }
+                </div>
+              `;
+            }).join('');
+
+            const addPillBtn = state.editMode
+              ? `<button type="button" data-add-item-cat="${cat.id}" class="inline-flex items-center gap-1 rounded-full border-[1.5px] border-dashed border-[#C7B5A5] bg-[#FFFDF8] px-2.5 py-1 text-[11.5px] font-bold text-cocoa-light hover:border-cocoa hover:bg-butter hover:text-cocoa">+ 항목 추가</button>`
+              : '';
+
+            return `
+              <div class="table-row-grid" data-row-cat="${cat.id}">
+                <div
+                  draggable="false"
+                  data-filter-cat="${cat.id}"
+                  style="background-color:${cat.tintBg};"
+                  class="table-left-cell flex items-center justify-between gap-1.5 px-3 py-1.5 sm:py-2 text-left ${state.editMode ? '' : 'cursor-pointer'}"
+                  title="${state.editMode ? '글자를 클릭해 수정하거나 ⋮⋮ 핸들로 순서를 바꾸세요' : `클릭하여 '${escapeHtml(cat.title)}'만 모아보기`}"
+                >
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    ${state.editMode ? '<span class="drag-handle shrink-0" data-cat-handle title="끌어서 순서 변경">⋮⋮</span>' : ''}
+                    <span data-inline-cat-emoji="${cat.id}" class="text-[16px] leading-none shrink-0">${escapeHtml(cat.emoji)}</span>
+                    <span data-inline-cat-title="${cat.id}" class="cat-title-text text-[13px] font-extrabold text-cocoa">${state.editMode ? escapeHtml(cat.title) : highlightText(cat.title, q)}</span>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-1">
+                    ${state.editMode
+                      ? `<button type="button" data-edit-cat="${cat.id}" class="flex h-5 w-5 items-center justify-center rounded-md border border-cocoa/20 bg-white/90 text-[10px] hover:bg-butter" title="카테고리 색상 설정">🎨</button>
+                         <button type="button" data-del-cat-row="${cat.id}" class="flex h-5 w-5 items-center justify-center rounded-md border border-rose-300 bg-rose-50 text-[10px] font-bold text-rose-700 hover:bg-rose-500 hover:text-white" title="카테고리 삭제">✕</button>`
+                      : `<span class="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-cocoa-light border border-cocoa/10">${cat.items.length}</span>`
+                    }
+                  </div>
+                </div>
+
+                <div data-drop-zone="${cat.id}" class="flex flex-wrap items-center content-center gap-1.5 bg-white px-3.5 py-1.5 sm:py-2 transition-colors">
+                  ${pillsHtml}
+                  ${addPillBtn}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          bindOverviewEvents();
+        }
+
+        function bindOverviewEvents() {
+          // 편집 모드: 카테고리 이모지·제목 및 칩 이름 인라인 편집 바인딩
+          if (state.editMode) {
+            overviewTableEl.querySelectorAll('[data-inline-cat-emoji]').forEach(el => {
+              const cat = CATEGORIES.find(c => c.id === el.getAttribute('data-inline-cat-emoji'));
+              if (cat) bindSingleLineEditable(el, (val) => { cat.emoji = val || '✨'; });
+            });
+            overviewTableEl.querySelectorAll('[data-inline-cat-title]').forEach(el => {
+              const cat = CATEGORIES.find(c => c.id === el.getAttribute('data-inline-cat-title'));
+              if (cat) bindSingleLineEditable(el, (val) => { cat.title = val || '카테고리'; });
+            });
+            overviewTableEl.querySelectorAll('[data-inline-pill-name]').forEach(el => {
+              const cat = CATEGORIES.find(c => c.id === el.getAttribute('data-inline-pill-name'));
+              const idx = Number(el.getAttribute('data-inline-pill-idx'));
+              if (cat && cat.items[idx]) {
+                bindSingleLineEditable(el, (val) => {
+                  cat.items[idx].name = val || '항목';
+                  const pill = el.closest('.ext-pill');
+                  if (pill) pill.setAttribute('data-ext-name', cat.items[idx].name);
+                });
+              }
+            });
+          }
+
+          overviewTableEl.querySelectorAll('[data-filter-cat]').forEach(cell => {
+            cell.addEventListener('click', (e) => {
+              const editBtn = e.target.closest('[data-edit-cat]');
+              if (editBtn) {
+                e.stopPropagation();
+                openCatModal(editBtn.getAttribute('data-edit-cat'));
+                return;
+              }
+              const delBtn = e.target.closest('[data-del-cat-row]');
+              if (delBtn) {
+                e.stopPropagation();
+                deleteCategory(delBtn.getAttribute('data-del-cat-row'));
+                return;
+              }
+              if (!state.editMode) {
+                toggleCategoryFilter(cell.getAttribute('data-filter-cat'));
+              }
+            });
+
+            if (state.editMode) {
+              const handle = cell.querySelector('[data-cat-handle]');
+              if (handle) {
+                handle.addEventListener('mousedown', () => cell.setAttribute('draggable', 'true'));
+                handle.addEventListener('mouseup', () => cell.setAttribute('draggable', 'false'));
+              }
+              cell.addEventListener('dragstart', (e) => {
+                state.dragState = { type: 'category', catId: cell.getAttribute('data-filter-cat') };
+                cell.closest('.table-row-grid').classList.add('is-dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', 'category');
+              });
+              cell.addEventListener('dragend', () => {
+                cell.setAttribute('draggable', 'false');
+                clearDragHighlights();
+                state.dragState = null;
+              });
+            }
+          });
+
+          if (state.editMode) {
+            overviewTableEl.querySelectorAll('[data-row-cat]').forEach(row => {
+              row.addEventListener('dragover', (e) => {
+                if (!state.dragState || state.dragState.type !== 'category') return;
+                e.preventDefault();
+                clearDragHighlights();
+                row.classList.add('drop-target-row');
+              });
+              row.addEventListener('drop', (e) => {
+                if (!state.dragState || state.dragState.type !== 'category') return;
+                e.preventDefault();
+                moveCategory(state.dragState.catId, row.getAttribute('data-row-cat'));
+                clearDragHighlights();
+                state.dragState = null;
+              });
+            });
+
+            overviewTableEl.querySelectorAll('[data-drop-zone]').forEach(zone => {
+              zone.addEventListener('dragover', (e) => {
+                if (!state.dragState || state.dragState.type !== 'item') return;
+                e.preventDefault();
+                zone.classList.add('drop-target-zone');
+              });
+              zone.addEventListener('dragleave', () => {
+                zone.classList.remove('drop-target-zone');
+              });
+              zone.addEventListener('drop', (e) => {
+                if (!state.dragState || state.dragState.type !== 'item') return;
+                e.preventDefault();
+                if (e.target.closest('.ext-pill')) return;
+                moveItem(state.dragState.catId, state.dragState.itemIdx, zone.getAttribute('data-drop-zone'), null);
+                clearDragHighlights();
+                state.dragState = null;
+              });
+            });
+
+            overviewTableEl.querySelectorAll('[data-add-item-cat]').forEach(btn => {
+              btn.addEventListener('click', () => openItemModal('add', btn.getAttribute('data-add-item-cat'), -1));
+            });
+          }
+
+          overviewTableEl.querySelectorAll('.ext-pill').forEach(pill => {
+            const catId = pill.getAttribute('data-cat-id');
+            const idx = Number(pill.getAttribute('data-item-idx'));
+
+            pill.addEventListener('click', (e) => {
+              const gearBtn = e.target.closest('.pill-gear-btn');
+              if (gearBtn) {
+                e.stopPropagation();
+                openItemModal('edit', gearBtn.getAttribute('data-gear-cat'), Number(gearBtn.getAttribute('data-gear-idx')));
+                return;
+              }
+              const delBtn = e.target.closest('.pill-del-btn');
+              if (delBtn) {
+                e.stopPropagation();
+                deleteItem(delBtn.getAttribute('data-del-cat'), Number(delBtn.getAttribute('data-del-idx')));
+                return;
+              }
+              const playBtn = e.target.closest('button[data-preview-ext]');
+              if (playBtn) {
+                e.stopPropagation();
+                hideTooltip();
+                openDemoModal(playBtn.getAttribute('data-preview-ext'), playBtn.getAttribute('data-preview-cat'));
+                return;
+              }
+              if (state.editMode) return;
+
+              const catObj = CATEGORIES.find(c => c.id === catId);
+              const itemObj = catObj && catObj.items[idx];
+              const url = pill.getAttribute('data-url');
+              const isDownload = pill.getAttribute('data-is-download') === 'true';
+              if (itemObj && itemObj.fileData) {
+                triggerFileDownload(itemObj);
+              } else if (isDownload) {
+                triggerFileDownload(itemObj || { url });
+              } else {
+                window.open(url, '_blank', 'noopener,noreferrer');
+              }
+            });
+
+            if (state.editMode) {
+              const handle = pill.querySelector('[data-pill-handle]');
+              if (handle) {
+                handle.addEventListener('mousedown', () => pill.setAttribute('draggable', 'true'));
+                handle.addEventListener('mouseup', () => pill.setAttribute('draggable', 'false'));
+              }
+              pill.addEventListener('dragstart', (e) => {
+                e.stopPropagation();
+                hideTooltip();
+                state.dragState = { type: 'item', catId, itemIdx: idx };
+                pill.classList.add('is-dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', 'item');
+              });
+              pill.addEventListener('dragover', (e) => {
+                if (!state.dragState || state.dragState.type !== 'item') return;
+                e.preventDefault();
+                e.stopPropagation();
+                clearDragHighlights();
+                pill.classList.add('drop-target-pill');
+              });
+              pill.addEventListener('drop', (e) => {
+                if (!state.dragState || state.dragState.type !== 'item') return;
+                e.preventDefault();
+                e.stopPropagation();
+                moveItem(state.dragState.catId, state.dragState.itemIdx, catId, idx);
+                clearDragHighlights();
+                state.dragState = null;
+              });
+              pill.addEventListener('dragend', () => {
+                pill.setAttribute('draggable', 'false');
+                clearDragHighlights();
+                state.dragState = null;
+              });
+            } else {
+              pill.addEventListener('mouseenter', (e) => showTooltip(pill, e));
+              pill.addEventListener('mousemove', (e) => positionTooltip(e));
+              pill.addEventListener('mouseleave', hideTooltip);
+            }
+          });
+        }
+
+        function clearDragHighlights() {
+          document.querySelectorAll('.is-dragging, .drop-target-pill, .drop-target-zone, .drop-target-row').forEach(el => {
+            el.classList.remove('is-dragging', 'drop-target-pill', 'drop-target-zone', 'drop-target-row');
+          });
+        }
+
+        function moveItem(fromCatId, fromIdx, toCatId, toIdx) {
+          const fromCat = CATEGORIES.find(c => c.id === fromCatId);
+          const toCat = CATEGORIES.find(c => c.id === toCatId);
+          if (!fromCat || !toCat) return;
+          if (fromCatId === toCatId && fromIdx === toIdx) return;
+
+          const [moved] = fromCat.items.splice(fromIdx, 1);
+          if (!moved) return;
+
+          if (toIdx === null || toIdx === undefined) {
+            toCat.items.push(moved);
+          } else {
+            let insertAt = toIdx;
+            if (fromCatId === toCatId && fromIdx < toIdx) insertAt = Math.max(0, toIdx - 1);
+            toCat.items.splice(insertAt, 0, moved);
+          }
+          saveData();
+          renderCurrentView();
+          showToast(`"${moved.name}" 위치를 옮겼어요!`);
+        }
+
+        function moveCategory(fromCatId, toCatId) {
+          if (fromCatId === toCatId) return;
+          const fromIdx = CATEGORIES.findIndex(c => c.id === fromCatId);
+          const toIdx = CATEGORIES.findIndex(c => c.id === toCatId);
+          if (fromIdx === -1 || toIdx === -1) return;
+          const [moved] = CATEGORIES.splice(fromIdx, 1);
+          CATEGORIES.splice(toIdx, 0, moved);
+          saveData();
+          renderCurrentView();
+          showToast(`"${moved.title}" 카테고리 순서를 바꿨어요!`);
+        }
+
+        function deleteItem(catId, idx) {
+          const cat = CATEGORIES.find(c => c.id === catId);
+          if (!cat || !cat.items[idx]) return;
+          const [removed] = cat.items.splice(idx, 1);
+          saveData();
+          renderCurrentView();
+          showToast(`"${removed.name}" 항목을 삭제했어요.`);
+        }
+
+        function deleteCategory(catId) {
+          const idx = CATEGORIES.findIndex(c => c.id === catId);
+          if (idx === -1) return;
+          const [removed] = CATEGORIES.splice(idx, 1);
+          if (state.selectedCatId === catId) {
+            state.selectedCatId = null;
+            activeCatPill.classList.add('hidden');
+          }
+          saveData();
+          renderCurrentView();
+          showToast(`"${removed.title}" 카테고리를 삭제했어요.`);
+        }
+
+        // 플로팅 말풍선 툴팁
+        function showTooltip(pill, e) {
+          const name = pill.getAttribute('data-ext-name');
+          const desc = pill.getAttribute('data-ext-desc');
+          const isDirect = pill.getAttribute('data-is-direct') === 'true';
+          const isDownload = pill.getAttribute('data-is-download') === 'true';
+
+          document.getElementById('tt-name').textContent = name;
+          document.getElementById('tt-desc').textContent = desc;
+          const badge = document.getElementById('tt-badge');
+          badge.textContent = isDownload ? '파일 다운로드' : (isDirect ? '바로 설치' : '스토어 검색');
+          badge.style.backgroundColor = isDownload ? '#E0F2FE' : (isDirect ? '#FFF2A6' : '#F3EFEA');
+
+          tooltipEl.classList.remove('hidden');
+          positionTooltip(e);
+        }
+
+        function positionTooltip(e) {
+          const pad = 12;
+          const rect = tooltipEl.getBoundingClientRect();
+          let left = e.clientX + 14;
+          let top = e.clientY + 16;
+          if (left + rect.width > window.innerWidth - pad) left = e.clientX - rect.width - 14;
+          if (top + rect.height > window.innerHeight - pad) top = e.clientY - rect.height - 14;
+          tooltipEl.style.left = `${Math.max(pad, left)}px`;
+          tooltipEl.style.top = `${Math.max(pad, top)}px`;
+        }
+
+        function hideTooltip() {
+          tooltipEl.classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 8. [🎬 설명 같이] 동일한 통합 2열 표 정렬 + 리얼 크롬 시연 카드
+        // =========================================================================
+        function renderDemoMode() {
+          stopDemoLoop();
+          const cats = getFilteredCategories();
+          if (cats.length === 0) {
+            demoTableEl.classList.add('hidden');
+            emptyStateEl.classList.remove('hidden');
+            return;
+          }
+          emptyStateEl.classList.add('hidden');
+          demoTableEl.classList.remove('hidden');
+
+          const q = state.searchQuery.trim();
+
+          demoTableEl.innerHTML = cats.map(cat => {
+            const cardsHtml = cat.items.map((item, idx) => {
+              const info = getExtensionUrl(item);
+              const step = cardStepMap.get(item.name) || 0;
+              return `
+                <article
+                  data-demo-card="${escapeHtml(item.name)}"
+                  data-cat-id="${cat.id}"
+                  data-item-idx="${idx}"
+                  class="flex flex-col rounded-2xl border-[1.5px] border-[#E6DBD0] bg-[#FFFDFB] p-3 transition-shadow hover:shadow-md"
+                >
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <h3 data-inline-demo-name="${cat.id}" data-inline-demo-idx="${idx}" class="truncate text-[13.5px] font-extrabold text-cocoa">${state.editMode ? escapeHtml(item.name) : ((info.isDownload ? '<span class="mr-1 rounded bg-sky-100 px-1 py-0.5 text-[9.5px] text-sky-700">파일</span>' : '') + highlightText(item.name, q))}</h3>
+                      <p data-inline-demo-desc="${cat.id}" data-inline-demo-idx="${idx}" class="truncate text-[11px] text-cocoa-light">${state.editMode ? escapeHtml(item.desc || '') : highlightText(item.desc || '', q)}</p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1">
+                      ${state.editMode
+                        ? `<button type="button" data-edit-demo-cat="${cat.id}" data-edit-demo-idx="${idx}" class="rounded-lg border border-cocoa bg-butter px-2 py-1 text-[10.5px] font-extrabold text-cocoa" title="링크·EXE 설정">⚙</button>
+                           <button type="button" data-del-demo-cat="${cat.id}" data-del-demo-idx="${idx}" class="rounded-lg border border-rose-400 bg-rose-50 px-2 py-1 text-[10.5px] font-extrabold text-rose-700">✕</button>`
+                        : `<button type="button" data-expand-ext="${escapeHtml(item.name)}" data-expand-cat="${cat.id}" class="rounded-lg border border-cocoa bg-butter px-2 py-1 text-[10.5px] font-extrabold text-cocoa hover:bg-[#FFE97D]">크게 보기</button>
+                           <button type="button" data-install-ext="${escapeHtml(item.name)}" data-install-url="${escapeHtml(info.url)}" data-install-dl="${info.isDownload}" class="rounded-lg border border-cocoa bg-[#FFE5D9] px-2 py-1 text-[10.5px] font-extrabold text-cocoa hover:bg-[#FFD3BE]">${info.isDownload ? '다운로드' : (info.isDirect ? '설치' : '검색')}</button>`
+                      }
+                    </div>
+                  </div>
+
+                  <div class="demo-stage cursor-pointer" data-expand-ext="${escapeHtml(item.name)}" data-expand-cat="${cat.id}">
+                    ${renderChromeSimulatorHTML(item.name, step)}
+                  </div>
+                </article>
+              `;
+            }).join('');
+
+            return `
+              <div class="table-row-grid">
+                <div style="background-color:${cat.tintBg};" class="table-left-cell p-4">
+                  <div class="sticky top-4 flex w-full items-center justify-between gap-2 text-left">
+                    <button type="button" data-filter-cat="${cat.id}" class="flex items-center gap-2 min-w-0 text-left">
+                      <span class="text-xl leading-none shrink-0">${cat.emoji}</span>
+                      <span class="cat-title-text text-sm font-extrabold text-cocoa">${highlightText(cat.title, q)}</span>
+                    </button>
+                    <span class="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-cocoa-light border border-cocoa/10">${cat.items.length}</span>
+                  </div>
+                </div>
+
+                <div class="grid gap-3.5 bg-white p-4" style="grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));">
+                  ${cardsHtml}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          if (state.editMode) {
+            demoTableEl.querySelectorAll('[data-inline-demo-name]').forEach(el => {
+              const cat = CATEGORIES.find(c => c.id === el.getAttribute('data-inline-demo-name'));
+              const idx = Number(el.getAttribute('data-inline-demo-idx'));
+              if (cat && cat.items[idx]) bindSingleLineEditable(el, (val) => { cat.items[idx].name = val || '항목'; });
+            });
+            demoTableEl.querySelectorAll('[data-inline-demo-desc]').forEach(el => {
+              const cat = CATEGORIES.find(c => c.id === el.getAttribute('data-inline-demo-desc'));
+              const idx = Number(el.getAttribute('data-inline-demo-idx'));
+              if (cat && cat.items[idx]) bindSingleLineEditable(el, (val) => { cat.items[idx].desc = val; });
+            });
+          }
+
+          demoTableEl.querySelectorAll('[data-filter-cat]').forEach(btn => {
+            btn.addEventListener('click', () => toggleCategoryFilter(btn.getAttribute('data-filter-cat')));
+          });
+          demoTableEl.querySelectorAll('[data-edit-demo-cat]').forEach(btn => {
+            btn.addEventListener('click', () => openItemModal('edit', btn.getAttribute('data-edit-demo-cat'), Number(btn.getAttribute('data-edit-demo-idx'))));
+          });
+          demoTableEl.querySelectorAll('[data-del-demo-cat]').forEach(btn => {
+            btn.addEventListener('click', () => deleteItem(btn.getAttribute('data-del-demo-cat'), Number(btn.getAttribute('data-del-demo-idx'))));
+          });
+          demoTableEl.querySelectorAll('[data-expand-ext]').forEach(el => {
+            el.addEventListener('click', () => openDemoModal(el.getAttribute('data-expand-ext'), el.getAttribute('data-expand-cat')));
+          });
+          demoTableEl.querySelectorAll('[data-install-ext]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const extName = btn.getAttribute('data-install-ext');
+              const found = findItemByName(extName);
+              const url = btn.getAttribute('data-install-url');
+              if (found && found.item && found.item.fileData) {
+                triggerFileDownload(found.item);
+              } else if (btn.getAttribute('data-install-dl') === 'true') {
+                triggerFileDownload((found && found.item) || { url });
+              } else {
+                window.open(url, '_blank', 'noopener,noreferrer');
+              }
+            });
+          });
+
+          setupDemoObserver();
+        }
+
+        function setupDemoObserver() {
+          visibleDemoCards.clear();
+          if (demoObserver) demoObserver.disconnect();
+
+          demoObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) visibleDemoCards.add(entry.target);
+              else visibleDemoCards.delete(entry.target);
+            });
+          }, { threshold: 0.12 });
+
+          demoTableEl.querySelectorAll('[data-demo-card]').forEach(card => demoObserver.observe(card));
+
+          globalDemoInterval = setInterval(() => {
+            if (!state.isGlobalPlaying || state.viewMode !== 'demo' || state.modalExt) return;
+            visibleDemoCards.forEach(card => {
+              const name = card.getAttribute('data-demo-card');
+              const nextStep = ((cardStepMap.get(name) || 0) + 1) % 3;
+              cardStepMap.set(name, nextStep);
+              const stage = card.querySelector('.demo-stage');
+              if (stage) stage.innerHTML = renderChromeSimulatorHTML(name, nextStep);
+            });
+          }, 1800);
+        }
+
+        function stopDemoLoop() {
+          if (globalDemoInterval) clearInterval(globalDemoInterval);
+          if (demoObserver) demoObserver.disconnect();
+          visibleDemoCards.clear();
+        }
+
+        // =========================================================================
+        // 9. [🎬 크게 보기] 인터랙티브 시연 모달
+        // =========================================================================
+        const demoModalEl = document.getElementById('demo-modal');
+        const dmStageEl = document.getElementById('dm-stage');
+        const dmPlayBtn = document.getElementById('dm-play-btn');
+        const dmSpeedSlow = document.getElementById('dm-speed-slow');
+        const dmSpeedNormal = document.getElementById('dm-speed-normal');
+        const dmCopyBtn = document.getElementById('dm-copy-btn');
+
+        function openDemoModal(extName, catId) {
+          const cat = CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+          const item = cat.items.find(i => i.name === extName) || { name: extName, desc: '' };
+          const info = getExtensionUrl(item);
+
+          state.modalExt = extName;
+          state.modalCat = cat;
+          state.modalStep = 0;
+          state.modalPlaying = true;
+
+          document.getElementById('dm-cat-badge').textContent = `${cat.emoji} ${cat.title}`;
+          document.getElementById('dm-cat-badge').style.backgroundColor = cat.tintBg;
+          document.getElementById('dm-title').textContent = item.name;
+          document.getElementById('dm-desc').textContent = item.desc || '';
+
+          const installLink = document.getElementById('dm-install-link');
+          installLink.onclick = null;
+          if (item.fileData) {
+            installLink.href = '#';
+            installLink.removeAttribute('target');
+            installLink.removeAttribute('download');
+            installLink.querySelector('span').textContent = `파일 다운로드 (${item.fileName || 'exe'})`;
+            installLink.onclick = (e) => {
+              e.preventDefault();
+              triggerFileDownload(item);
+            };
+          } else {
+            installLink.href = info.url;
+            installLink.target = '_blank';
+            if (info.isDownload) {
+              installLink.setAttribute('download', '');
+              installLink.querySelector('span').textContent = '파일 다운로드';
+            } else {
+              installLink.removeAttribute('download');
+              installLink.querySelector('span').textContent = info.isDirect ? '바로 설치하기' : '스토어에서 찾기';
+            }
+          }
+
+          const scenario = getScenario(item);
+          document.querySelectorAll('.modal-step-btn').forEach((btn, idx) => {
+            btn.textContent = scenario.steps[idx];
+          });
+
+          demoModalEl.classList.remove('hidden');
+          demoModalEl.classList.add('flex');
+          renderModalStage();
+          startModalTimer();
+        }
+
+        function renderModalStage() {
+          if (!state.modalExt) return;
+          dmStageEl.innerHTML = renderChromeSimulatorHTML(state.modalExt, state.modalStep);
+          document.querySelectorAll('.modal-step-btn').forEach((btn, idx) => {
+            if (idx === state.modalStep) {
+              btn.classList.add('bg-butter', 'shadow-[2px_2px_0px_#3B302A]');
+              btn.classList.remove('bg-white', 'text-cocoa-light');
+            } else {
+              btn.classList.remove('bg-butter', 'shadow-[2px_2px_0px_#3B302A]');
+              btn.classList.add('bg-white', 'text-cocoa-light');
+            }
+          });
+          dmPlayBtn.textContent = state.modalPlaying ? '⏸ 일시정지' : '▶ 재생';
+        }
+
+        function startModalTimer() {
+          clearInterval(state.modalTimer);
+          if (!state.modalPlaying) return;
+          const ms = state.modalSpeed === 0.7 ? 2570 : 1800;
+          state.modalTimer = setInterval(() => {
+            state.modalStep = (state.modalStep + 1) % 3;
+            renderModalStage();
+          }, ms);
+        }
+
+        function closeDemoModal() {
+          clearInterval(state.modalTimer);
+          state.modalExt = null;
+          demoModalEl.classList.add('hidden');
+          demoModalEl.classList.remove('flex');
+        }
+
+        document.getElementById('close-demo-modal').addEventListener('click', closeDemoModal);
+        demoModalEl.addEventListener('click', (e) => { if (e.target === demoModalEl) closeDemoModal(); });
+        dmCopyBtn.addEventListener('click', () => { if (state.modalExt) copyText(state.modalExt); });
+        document.querySelectorAll('.modal-step-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.modalStep = Number(btn.getAttribute('data-modal-step'));
+            renderModalStage();
+            if (state.modalPlaying) startModalTimer();
+          });
+        });
+        dmPlayBtn.addEventListener('click', () => {
+          state.modalPlaying = !state.modalPlaying;
+          renderModalStage();
+          if (state.modalPlaying) startModalTimer();
+          else clearInterval(state.modalTimer);
+        });
+        dmSpeedSlow.addEventListener('click', () => {
+          state.modalSpeed = 0.7;
+          dmSpeedSlow.classList.add('bg-butter', 'font-extrabold', 'text-cocoa');
+          dmSpeedNormal.classList.remove('bg-butter', 'font-extrabold', 'text-cocoa');
+          if (state.modalPlaying) startModalTimer();
+        });
+        dmSpeedNormal.addEventListener('click', () => {
+          state.modalSpeed = 1;
+          dmSpeedNormal.classList.add('bg-butter', 'font-extrabold', 'text-cocoa');
+          dmSpeedSlow.classList.remove('bg-butter', 'font-extrabold', 'text-cocoa');
+          if (state.modalPlaying) startModalTimer();
+        });
+
+        // =========================================================================
+        // 10. ✏️ 항목 모달 & 🎨 카테고리 모달 & ↺ 초기화 모달
+        // =========================================================================
+        const itemModalEl = document.getElementById('item-modal');
+        const imCatEl = document.getElementById('im-cat');
+        const imNameEl = document.getElementById('im-name');
+        const imDescEl = document.getElementById('im-desc');
+        const imUrlEl = document.getElementById('im-url');
+        const imDownloadEl = document.getElementById('im-download');
+        const imFileEl = document.getElementById('im-file');
+        const imFilePickBtn = document.getElementById('im-file-pick-btn');
+        const imFileInfoEl = document.getElementById('im-file-info');
+        const imFileNameEl = document.getElementById('im-file-name');
+        const imFileClearBtn = document.getElementById('im-file-clear-btn');
+        const deleteItemModalBtn = document.getElementById('delete-item-modal-btn');
+
+        function updatePendingFileUI() {
+          if (state.pendingFile) {
+            const sizeText = state.pendingFile.size ? ` (${formatFileSize(state.pendingFile.size)})` : '';
+            imFileNameEl.textContent = `📎 ${state.pendingFile.name}${sizeText}`;
+            imFileInfoEl.classList.remove('hidden');
+            imFileInfoEl.classList.add('flex');
+          } else {
+            imFileNameEl.textContent = '';
+            imFileInfoEl.classList.add('hidden');
+            imFileInfoEl.classList.remove('flex');
+            imFileEl.value = '';
+          }
+        }
+
+        imFilePickBtn.addEventListener('click', () => imFileEl.click());
+        imFileClearBtn.addEventListener('click', () => {
+          state.pendingFile = null;
+          updatePendingFileUI();
+        });
+        imFileEl.addEventListener('change', () => {
+          const file = imFileEl.files && imFileEl.files[0];
+          if (!file) return;
+          if (file.size > 25 * 1024 * 1024) {
+            showToast('25MB가 넘는 큰 파일은 HTML 용량이 너무 커질 수 있어요. 구글 드라이브 링크 사용을 권장해요!');
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.pendingFile = {
+              name: file.name,
+              size: file.size,
+              data: reader.result
+            };
+            imDownloadEl.checked = true;
+            if (!imNameEl.value.trim()) {
+              imNameEl.value = file.name.replace(/\.[^/.]+$/, '');
+            }
+            if (!imDescEl.value.trim()) {
+              imDescEl.value = `클릭하면 ${file.name} 파일을 바로 다운로드해요.`;
+            }
+            updatePendingFileUI();
+            showToast(`"${file.name}" 파일이 첨부되었어요!`);
+          };
+          reader.onerror = () => showToast('파일을 읽는 중 오류가 발생했어요.');
+          reader.readAsDataURL(file);
+        });
+
+        function openItemModal(mode, catId, itemIdx, presetDownload) {
+          state.editingTarget = { mode, catId, itemIdx };
+          state.pendingFile = null;
+          imCatEl.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${escapeHtml(c.emoji + ' ' + c.title)}</option>`).join('');
+          imCatEl.value = catId || (CATEGORIES[0] && CATEGORIES[0].id) || '';
+
+          if (mode === 'edit') {
+            const cat = CATEGORIES.find(c => c.id === catId);
+            const item = cat && cat.items[itemIdx];
+            if (!item) return;
+            const info = getExtensionUrl(item);
+            document.getElementById('item-modal-title').textContent = '✏️ 항목 수정';
+            imNameEl.value = item.name;
+            imDescEl.value = item.desc || '';
+            imUrlEl.value = item.fileData ? '' : (item.url || (info.isDirect ? info.url : ''));
+            imDownloadEl.checked = Boolean(item.isDownload || item.fileData);
+            if (item.fileData) {
+              state.pendingFile = {
+                name: item.fileName || (item.name + '.exe'),
+                size: item.fileSize || 0,
+                data: item.fileData
+              };
+            }
+            deleteItemModalBtn.classList.remove('hidden');
+          } else {
+            document.getElementById('item-modal-title').textContent = presetDownload ? '📦 .exe 실행 파일 업로드' : '✨ 새 항목 추가';
+            imNameEl.value = '';
+            imDescEl.value = '';
+            imUrlEl.value = '';
+            imDownloadEl.checked = Boolean(presetDownload);
+            deleteItemModalBtn.classList.add('hidden');
+          }
+
+          updatePendingFileUI();
+          itemModalEl.classList.remove('hidden');
+          itemModalEl.classList.add('flex');
+          imNameEl.focus();
+        }
+
+        const quickUploadExeBtn = document.getElementById('quick-upload-exe-btn');
+        if (quickUploadExeBtn) {
+          quickUploadExeBtn.addEventListener('click', () => {
+            const utilCat = CATEGORIES.find(c => c.id === 'utility') || CATEGORIES[CATEGORIES.length - 1];
+            openItemModal('add', utilCat ? utilCat.id : '', -1, true);
+          });
+        }
+
+        function closeItemModal() {
+          itemModalEl.classList.add('hidden');
+          itemModalEl.classList.remove('flex');
+          state.editingTarget = null;
+        }
+
+        document.getElementById('close-item-modal').addEventListener('click', closeItemModal);
+        document.getElementById('cancel-item-btn').addEventListener('click', closeItemModal);
+        itemModalEl.addEventListener('click', (e) => { if (e.target === itemModalEl) closeItemModal(); });
+
+        deleteItemModalBtn.addEventListener('click', () => {
+          if (!state.editingTarget || state.editingTarget.mode !== 'edit') return;
+          const { catId, itemIdx } = state.editingTarget;
+          closeItemModal();
+          deleteItem(catId, itemIdx);
+        });
+
+        document.getElementById('save-item-btn').addEventListener('click', () => {
+          const name = imNameEl.value.trim();
+          if (!name) return showToast('항목 이름을 입력해 주세요!');
+          const targetCatId = imCatEl.value;
+          const targetCat = CATEGORIES.find(c => c.id === targetCatId);
+          if (!targetCat) return;
+
+          const existingCat = state.editingTarget.mode === 'edit'
+            ? CATEGORIES.find(c => c.id === state.editingTarget.catId)
+            : null;
+          const existingItem = existingCat ? existingCat.items[state.editingTarget.itemIdx] : null;
+
+          const newItem = {
+            name,
+            scenarioKey: (existingItem && existingItem.scenarioKey) || name,
+            desc: imDescEl.value.trim() || '클릭하여 바로 활용해 보세요.',
+            url: imUrlEl.value.trim(),
+            isDownload: imDownloadEl.checked || Boolean(state.pendingFile)
+          };
+          if (state.pendingFile) {
+            newItem.fileData = state.pendingFile.data;
+            newItem.fileName = state.pendingFile.name;
+            newItem.fileSize = state.pendingFile.size;
+          }
+
+          if (state.editingTarget.mode === 'edit') {
+            const oldCat = CATEGORIES.find(c => c.id === state.editingTarget.catId);
+            if (oldCat) {
+              if (state.editingTarget.catId === targetCatId) {
+                oldCat.items[state.editingTarget.itemIdx] = newItem;
+              } else {
+                oldCat.items.splice(state.editingTarget.itemIdx, 1);
+                targetCat.items.push(newItem);
+              }
+            }
+            showToast(`"${name}" 항목이 수정되었어요!`);
+          } else {
+            targetCat.items.push(newItem);
+            showToast(`"${name}" 항목이 추가되었어요!`);
+          }
+
+          saveData();
+          closeItemModal();
+          renderCurrentView();
+        });
+
+        // 카테고리 모달
+        const catModalEl = document.getElementById('cat-modal');
+        const cmEmojiEl = document.getElementById('cm-emoji');
+        const cmTitleEl = document.getElementById('cm-title');
+        const cmPaletteEl = document.getElementById('cm-palette');
+
+        function renderPaletteButtons() {
+          cmPaletteEl.innerHTML = PASTEL_PALETTES.map((p, idx) => `
+            <button
+              type="button"
+              data-pal-idx="${idx}"
+              style="background-color:${p.tintBg}; border-color:${idx === state.selectedPaletteIdx ? '#3B302A' : p.pillBorder};"
+              class="rounded-xl border-2 py-1.5 text-[11px] font-extrabold text-cocoa ${idx === state.selectedPaletteIdx ? 'shadow-[2px_2px_0px_#3B302A]' : ''}"
+            >${p.name}</button>
+          `).join('');
+          cmPaletteEl.querySelectorAll('[data-pal-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.selectedPaletteIdx = Number(btn.getAttribute('data-pal-idx'));
+              renderPaletteButtons();
+            });
+          });
+        }
+
+        function openCatModal(catId) {
+          state.editingCatId = catId || null;
+          if (catId) {
+            const cat = CATEGORIES.find(c => c.id === catId);
+            if (!cat) return;
+            document.getElementById('cat-modal-title').textContent = '🎨 카테고리 수정';
+            cmEmojiEl.value = cat.emoji;
+            cmTitleEl.value = cat.title;
+            const pIdx = PASTEL_PALETTES.findIndex(p => p.tintBg.toLowerCase() === (cat.tintBg || '').toLowerCase());
+            state.selectedPaletteIdx = pIdx >= 0 ? pIdx : 0;
+          } else {
+            document.getElementById('cat-modal-title').textContent = '✨ 새 카테고리 추가';
+            cmEmojiEl.value = '⭐';
+            cmTitleEl.value = '';
+            state.selectedPaletteIdx = CATEGORIES.length % PASTEL_PALETTES.length;
+          }
+          renderPaletteButtons();
+          catModalEl.classList.remove('hidden');
+          catModalEl.classList.add('flex');
+          cmTitleEl.focus();
+        }
+
+        function closeCatModal() {
+          catModalEl.classList.add('hidden');
+          catModalEl.classList.remove('flex');
+          state.editingCatId = null;
+        }
+
+        document.getElementById('add-cat-btn').addEventListener('click', () => openCatModal(null));
+        document.getElementById('close-cat-modal').addEventListener('click', closeCatModal);
+        document.getElementById('cancel-cat-btn').addEventListener('click', closeCatModal);
+        catModalEl.addEventListener('click', (e) => { if (e.target === catModalEl) closeCatModal(); });
+
+        document.getElementById('save-cat-btn').addEventListener('click', () => {
+          const title = cmTitleEl.value.trim();
+          if (!title) return showToast('카테고리 이름을 입력해 주세요!');
+          const emoji = cmEmojiEl.value.trim() || '✨';
+          const pal = PASTEL_PALETTES[state.selectedPaletteIdx] || PASTEL_PALETTES[0];
+
+          if (state.editingCatId) {
+            const cat = CATEGORIES.find(c => c.id === state.editingCatId);
+            if (cat) {
+              cat.emoji = emoji;
+              cat.title = title;
+              cat.tintBg = pal.tintBg;
+              cat.pillBorder = pal.pillBorder;
+              cat.pillHover = pal.pillHover;
+            }
+            showToast(`"${title}" 카테고리가 수정되었어요!`);
+          } else {
+            CATEGORIES.push({
+              id: 'cat_' + Date.now(),
+              emoji,
+              title,
+              tintBg: pal.tintBg,
+              pillBorder: pal.pillBorder,
+              pillHover: pal.pillHover,
+              items: []
+            });
+            showToast(`"${title}" 카테고리가 추가되었어요!`);
+          }
+
+          saveData();
+          closeCatModal();
+          renderCurrentView();
+        });
+
+        // ↺ 기본값 초기화 확인 모달
+        const confirmModalEl = document.getElementById('confirm-modal');
+        document.getElementById('reset-all-btn').addEventListener('click', () => {
+          confirmModalEl.classList.remove('hidden');
+          confirmModalEl.classList.add('flex');
+        });
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+          confirmModalEl.classList.add('hidden');
+          confirmModalEl.classList.remove('flex');
+        });
+        confirmModalEl.addEventListener('click', (e) => {
+          if (e.target === confirmModalEl) {
+            confirmModalEl.classList.add('hidden');
+            confirmModalEl.classList.remove('flex');
+          }
+        });
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          APP_HEADER = cloneObj(DEFAULT_HEADER);
+          CATEGORIES = cloneObj(DEFAULT_CATEGORIES);
+          APP_GUIDE = cloneObj(DEFAULT_GUIDE);
+          ensureScenarioKeys(CATEGORIES);
+          state.selectedCatId = null;
+          activeCatPill.classList.add('hidden');
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          saveData();
+          confirmModalEl.classList.add('hidden');
+          confirmModalEl.classList.remove('flex');
+          renderCurrentView();
+          showToast('원래 기본값으로 초기화되었어요!');
+        });
+
+        // =========================================================================
+        // 11. 💾 수정된 단일 HTML 파일 내보내기 (헤더·카테고리·가이드 전체 JSON 주입)
+        // =========================================================================
+        document.getElementById('export-html-btn').addEventListener('click', () => {
+          try {
+            const clone = document.documentElement.cloneNode(true);
+
+            clone.querySelectorAll('style').forEach(st => {
+              if (st.id !== 'app-custom-style') st.remove();
+            });
+
+            // 인라인 편집 속성/클래스 정리
+            clone.querySelectorAll('[contenteditable]').forEach(el => {
+              el.removeAttribute('contenteditable');
+              el.removeAttribute('spellcheck');
+              el.classList.remove('editable-text');
+            });
+
+            const cOverview = clone.querySelector('#overview-table');
+            const cDemo = clone.querySelector('#demo-table');
+            const cStage = clone.querySelector('#dm-stage');
+            const cGuide = clone.querySelector('#guide-cards-grid');
+            if (cOverview) cOverview.innerHTML = '';
+            if (cDemo) { cDemo.innerHTML = ''; cDemo.classList.add('hidden'); }
+            if (cStage) cStage.innerHTML = '';
+            if (cGuide) cGuide.innerHTML = '';
+
+            ['#edit-mode-banner', '#item-modal', '#cat-modal', '#confirm-modal', '#demo-modal', '#floating-tooltip', '#empty-state', '#active-cat-pill'].forEach(sel => {
+              const el = clone.querySelector(sel);
+              if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+            });
+            const cEditBtn = clone.querySelector('#toggle-edit-btn');
+            if (cEditBtn) cEditBtn.style.backgroundColor = '#FFFFFF';
+
+            const cSeed = clone.querySelector('#app-seed-data');
+            if (cSeed) {
+              const payload = {
+                version: 'custom_' + Date.now(),
+                header: APP_HEADER,
+                categories: CATEGORIES,
+                guide: APP_GUIDE
+              };
+              cSeed.textContent = JSON.stringify(payload).replace(/</g, '\\u003c');
+            }
+
+            const htmlString = '<!DOCTYPE html>\n' + clone.outerHTML;
+            const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+            const dlUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = dlUrl;
+            a.download = 'chrome-extensions-custom.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(dlUrl);
+            showToast('chrome-extensions-custom.html 파일이 저장되었어요!');
+          } catch (e) {
+            showToast('HTML 내보내기 중 오류가 발생했어요.');
+          }
+        });
+
+        // =========================================================================
+        // 12. 뷰 전환 & 검색 & 컨트롤 이벤트
+        // =========================================================================
+        function renderCurrentView() {
+          renderHeader();
+          renderGuideSection();
+          if (state.viewMode === 'overview') {
+            overviewTableEl.classList.remove('hidden');
+            demoTableEl.classList.add('hidden');
+            togglePlayBtn.classList.add('hidden');
+            tabOverviewBtn.classList.add('bg-butter', 'font-extrabold', 'text-cocoa');
+            tabDemoBtn.classList.remove('bg-butter', 'font-extrabold', 'text-cocoa');
+            stopDemoLoop();
+            renderOverview();
+          } else {
+            overviewTableEl.classList.add('hidden');
+            demoTableEl.classList.remove('hidden');
+            togglePlayBtn.classList.remove('hidden');
+            tabDemoBtn.classList.add('bg-butter', 'font-extrabold', 'text-cocoa');
+            tabOverviewBtn.classList.remove('bg-butter', 'font-extrabold', 'text-cocoa');
+            renderDemoMode();
+          }
+        }
+
+        tabOverviewBtn.addEventListener('click', () => { state.viewMode = 'overview'; renderCurrentView(); });
+        tabDemoBtn.addEventListener('click', () => { state.viewMode = 'demo'; renderCurrentView(); });
+        activeCatPill.addEventListener('click', () => toggleCategoryFilter(state.selectedCatId));
+
+        togglePlayBtn.addEventListener('click', () => {
+          state.isGlobalPlaying = !state.isGlobalPlaying;
+          togglePlayBtn.textContent = state.isGlobalPlaying ? '⏸ 전체 일시정지' : '▶ 전체 재생';
+          togglePlayBtn.style.backgroundColor = state.isGlobalPlaying ? '#DDF5EA' : '#FFE3D8';
+          demoTableEl.querySelectorAll('.chrome-frame').forEach(f => f.classList.toggle('sim-paused', !state.isGlobalPlaying));
+        });
+
+        function setEditMode(on) {
+          state.editMode = on;
+          editBannerEl.classList.toggle('hidden', !on);
+          toggleEditBtn.style.backgroundColor = on ? '#FEF3C7' : '#FFFFFF';
+          renderCurrentView();
+        }
+        toggleEditBtn.addEventListener('click', () => setEditMode(!state.editMode));
+        exitEditBtn.addEventListener('click', () => setEditMode(false));
+
+        resetSearchBtn.addEventListener('click', () => {
+          state.searchQuery = '';
+          state.selectedCatId = null;
+          activeCatPill.classList.add('hidden');
+          renderCurrentView();
+        });
+
+        // 하단 '크롬 200% 핵심 요약 가이드' 접기/펼치기 토글
+        const toggleGuideBtn = document.getElementById('toggle-guide-btn');
+        if (toggleGuideBtn) {
+          toggleGuideBtn.addEventListener('click', () => {
+            APP_GUIDE.collapsed = !APP_GUIDE.collapsed;
+            saveData();
+            renderGuideSection();
+          });
+        }
+
+        // 화면 크기 변경 시 플로팅 툴팁 숨김
+        window.addEventListener('resize', () => {
+          hideTooltip();
+        });
+
+        // ESC 키로 열려 있는 모달 닫기
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeDemoModal();
+            closeItemModal();
+            closeCatModal();
+            confirmModalEl.classList.add('hidden');
+            confirmModalEl.classList.remove('flex');
+          }
+        });
+
+        // 초기 렌더링 실행
+        updateTotalCountBadge();
+        renderCurrentView();
+      } catch (err) {
+        console.error('초기화 중 오류가 발생했습니다:', err);
+      }
+    });
+  </script>
+
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;4edd5f8ec12a48cfa682ab8261b80a79&quot;,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;4edd5f8ec12a48cfa682ab8261b80a79&quot;,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;4edd5f8ec12a48cfa682ab8261b80a79&quot;,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;4edd5f8ec12a48cfa682ab8261b80a79&quot;,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+
+  <!-- 우측 하단 은은한 저작권 표기 -->
+  <div class="fixed bottom-3 right-4 z-30 pointer-events-none select-none text-[11px] font-medium tracking-tight text-cocoa/35">
+    made by 강쌤
+  </div>
+</body></html>
